@@ -61,7 +61,7 @@ bench_register_calls needs the id of the AI system the calls belong to: bench_li
 One JSON object:
 - domain, summary.
 - agents: [{name, calls: [call keys], hands_off_to: [agent names], order, ref}].
-- data_sources: [{name, kind, ref, used_by: [call keys]}]; kind is db | api | vector_index | file | cache | other.
+- data_sources: [{name, key, kind, ref, used_by: [call keys]}]; key is the exact table, collection or file name the app's store uses (\`customers\`, not a description); kind is db | api | vector_index | file | cache | other.
 - data_models: [{name, ref, fields: {field: type or meaning}, example}]: the ORM models, types and schemas the calls read or produce.
 - policies: [{statement, kind, ref, applies_to}]: business and compliance rules from docs, constants and config. applies_to lists the call keys whose output the rule governs (the call that decides the refund, not every call that mentions refunds); Bench turns each such policy into a criterion for those calls on every run.
 - fixtures: [{ref, describes, sample}]: tests, eval sets and recorded conversations that show expected behavior.
