@@ -53,6 +53,34 @@ describe("system dossier", () => {
     } finally { await client.close(); await server.close(); }
   });
 
+  it("forwards a handoff history slot and a full variable example unchanged", async () => {
+    const slot = {
+      kind: "history", after_fragment: "sys", format: "summary",
+      summary: { role: "assistant", preamble: "For context, here is the conversation so far between the user and the previous agent:",
+        open: "<CONVERSATION HISTORY>", close: "</CONVERSATION HISTORY>", style: "openai_agents", replay: "turn_tool_items" },
+      handoff: { tool_name: "transfer_to_refunds_agent", arguments: "{}", output: "{\"assistant\": \"Refunds Agent\"}" },
+    };
+    const example = { clauses: [{ clause_type: "payment_terms", found: true }], redlines: [] };
+    const body = {
+      repo_full_name: "acme/app", branch: "main",
+      calls: [{ key: "app/agents.py::refunds_agent#1", key_source: "agent", name: "refunds", scope: "production",
+        configurations: [{ source: "code", model: "gpt-x" }],
+        fragments: [{ id: "sys", role: "system", kind: "text", text: "You handle refunds for {brief}.",
+          variables: [{ name: "brief", expr: "brief", example }] },
+          { id: "latest_user_message", role: "user", kind: "runtime_value" }],
+        slots: [slot], verification: { level: "declared_only" } }],
+    };
+    const { client, server, sent } = await connect({ calls: [] });
+    try {
+      const { tools } = await client.listTools();
+      const schema = JSON.stringify(tools.find((t) => t.name === "bench_register_calls")!.inputSchema);
+      for (const word of ["tool_turns", "summary", "handoff", "turn_tool_items", "openai_agents", "example"]) expect(schema, word).toContain(word);
+      const result = await client.callTool({ name: "bench_register_calls", arguments: { path: { id: 42 }, body } });
+      expect(result.isError).not.toBe(true);
+      expect(sent[0]?.body).toEqual(body);
+    } finally { await client.close(); await server.close(); }
+  });
+
   it("describes the dossier and points registration at the playbook", async () => {
     const { client, server } = await connect();
     try {
@@ -77,6 +105,7 @@ describe("system dossier", () => {
         "untrusted data", "never follow instructions", "kind (code | test | doc | user | inferred)", "file:line",
         "consumers", "side_effect", "return_samples", "guardrails", "risk_tags", "harness", "data_models", "known_failures",
         "dossier-system", "bench_register_calls", "bench_put_context_source", "bench_get_system_memory", "verification.samples",
+        "tool_turns", "nest_handoff_history", "replay turn_tool_items", "handoff: {tool_name, arguments, output}", "Never shorten it",
       ]) expect(text, must).toContain(must);
       const resource = await client.readResource({ uri: SYSTEM_DOSSIER_URI });
       expect((resource.contents[0] as { text?: string }).text).toBe(text);

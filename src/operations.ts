@@ -3519,6 +3519,9 @@ export const operationCatalog = {
                               "description": "Id of a constant fragment whose text is this variable's value",
                               "type": "string"
                             },
+                            "example": {
+                              "description": "One full value the code produced for this variable while you ran it (redacted), as a string or JSON value, up to 32 KB. Never shorten it: Bench reads a structured value's exact shape (keys, nesting, list entries) from it, and a JSON value cut off with ... is refused."
+                            },
                             "expr": {
                               "description": "The expression exactly as written in the code, e.g. item.name or row[0]",
                               "type": "string"
@@ -3658,6 +3661,37 @@ export const operationCatalog = {
                       "description": {
                         "type": "string"
                       },
+                      "format": {
+                        "description": "History slots only: how the earlier conversation reaches the call. text (default): user and assistant text messages. tool_turns: also the assistant's tool calls and the tool results, as the provider's own tool messages. summary: the earlier conversation collapsed into one message, as a multi-agent framework does on a handoff (the OpenAI Agents SDK's nest_handoff_history); describe it in summary.",
+                        "enum": [
+                          "text",
+                          "tool_turns",
+                          "summary"
+                        ],
+                        "type": "string"
+                      },
+                      "handoff": {
+                        "additionalProperties": false,
+                        "description": "History slots with format tool_turns or summary: the tool call and result that end the history when another agent hands the conversation to this call. A request reached this way ends with them and has no new user turn; Bench writes cases of that kind too.",
+                        "properties": {
+                          "arguments": {
+                            "description": "The call's arguments as sent, a JSON text (default {})",
+                            "type": "string"
+                          },
+                          "output": {
+                            "description": "The tool result the code writes for the handoff, e.g. {\"assistant\": \"Refunds Agent\"}",
+                            "type": "string"
+                          },
+                          "tool_name": {
+                            "description": "The handoff tool's name as sent, e.g. transfer_to_refunds_agent",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "tool_name"
+                        ],
+                        "type": "object"
+                      },
                       "kind": {
                         "enum": [
                           "history",
@@ -3670,6 +3704,49 @@ export const operationCatalog = {
                       },
                       "role": {
                         "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": false,
+                        "description": "With format summary: the message the framework writes in place of the earlier conversation, copied from a captured request.",
+                        "properties": {
+                          "close": {
+                            "description": "Marker line after the lines, e.g. </CONVERSATION HISTORY>",
+                            "type": "string"
+                          },
+                          "open": {
+                            "description": "Marker line before the lines, e.g. <CONVERSATION HISTORY>",
+                            "type": "string"
+                          },
+                          "preamble": {
+                            "description": "Text before the lines, e.g. \"For context, here is the conversation so far between the user and the previous agent:\"",
+                            "type": "string"
+                          },
+                          "replay": {
+                            "description": "turn_tool_items: the tool calls and results of the turn that handed off are sent again after the summary as tool turns (the Agents SDK does this). none (default): only the summary.",
+                            "enum": [
+                              "none",
+                              "turn_tool_items"
+                            ],
+                            "type": "string"
+                          },
+                          "role": {
+                            "description": "Role of the summary message (default assistant)",
+                            "enum": [
+                              "assistant",
+                              "user"
+                            ],
+                            "type": "string"
+                          },
+                          "style": {
+                            "description": "How each line is written. openai_agents: \"N. user: text\", \"N. function_call: {json}\", \"N. function_call_output: {json}\", exactly as the OpenAI Agents SDK writes them. role_lines: \"N. role: text\" with calls and results in brackets.",
+                            "enum": [
+                              "openai_agents",
+                              "role_lines"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
                       }
                     },
                     "required": [
