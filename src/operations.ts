@@ -3747,6 +3747,60 @@ export const operationCatalog = {
                           }
                         },
                         "type": "object"
+                      },
+                      "text_tools": {
+                        "additionalProperties": false,
+                        "description": "injected_context slots only: a ReAct agent's text tool loop. The tools its prompt describes, called in the reply's text (Action / Action Input); the app appends each step and the tool's result (Observation) as a message of the slot's role until the model writes the final answer. Markers default to the ReAct wording.",
+                        "properties": {
+                          "style": {
+                            "enum": [
+                              "react"
+                            ],
+                            "type": "string"
+                          },
+                          "tools": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "name": {
+                                  "description": "The tool's name as the prompt writes it",
+                                  "type": "string"
+                                },
+                                "description": {
+                                  "type": "string"
+                                },
+                                "input_schema": {
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "action": {
+                            "description": "Default 'Action:'",
+                            "type": "string"
+                          },
+                          "action_input": {
+                            "description": "Default 'Action Input:'",
+                            "type": "string"
+                          },
+                          "observation": {
+                            "description": "Default '\\nObservation: '",
+                            "type": "string"
+                          },
+                          "final_answer": {
+                            "description": "Default 'Final Answer:'",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "tools"
+                        ],
+                        "type": "object"
                       }
                     },
                     "required": [
