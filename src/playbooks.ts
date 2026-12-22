@@ -22,12 +22,17 @@ You can read the whole repository; Bench's server only sees the prompts and tool
 - No secrets or personal data: replace credentials, tokens, emails and customer records in examples and samples with placeholders.
 - Size: at most 64 KB per call dossier, 1 MB per registration, 30,000 bytes for the system dossier. Cite refs instead of quoting code; keep at most 3 short return samples per tool.
 
+## 0. Choose the system
+
+bench_register_calls needs the id of the AI system the calls belong to: bench_list_systems and bench_get_system to pick the system for this repository, or bench_create_system when there is none. One repository is usually one system.
+
 ## 1. Find every model call
 
 - Provider SDKs and raw HTTP: OpenAI, Anthropic, Google (Gemini, Vertex), AWS Bedrock (invoke_model, converse), Azure OpenAI, Mistral, Cohere, Ollama, LiteLLM, OpenRouter; requests to /chat/completions, /responses or /messages.
-- Wrappers: follow internal helpers (call_llm, ai/client.ts, a shared "complete" function) to every caller. Each distinct request the code builds is one call.
+- Wrappers: follow internal helpers (call_llm, ai/client.ts, a shared "complete" function) to every caller. Each distinct request the code builds is one call. When one helper sends the requests of several agents or callers, register one call per caller and key it by the function (or the agent variable) that builds that request, not by the helper: file::function#ordinal. Cite the helper's file:line in harness.ref, so Bench's own scan can match the helper to your calls.
 - Agent frameworks: LangChain and LangGraph (models, chains, graph nodes, agents), LlamaIndex, CrewAI, AutoGen, OpenAI Agents SDK, Vercel AI SDK (generateText, streamText, generateObject), Pydantic AI, Instructor, DSPy, Semantic Kernel. Every agent or node that sends a request is a call.
 - Prompts built at runtime: templates loaded from files, a database, config or a prompt registry; f-strings, Jinja, sections appended under conditions. Run the code that builds them for sample inputs and register what it produces.
+- Running code safely: run a copy of the repository, replace the model client with a fake that records each request, and never call a real model, payment, email or production service. Importing a module can write files (a seeded SQLite database, a cache): that is why you run a copy. Compare the requests you recorded with what you register; mark the call agent_verified only when they match.
 - Easy to miss: retries and fallbacks to another model, summarizers and memory compaction, routers and classifiers, moderation and guard models, LLM-as-judge code. Embedding calls are not registered; record them as the source of a retrieval channel.
 - Scripts that never run in production get scope offline_script.
 
@@ -37,7 +42,9 @@ You can read the whole repository; Bench's server only sees the prompts and tool
 - flow: {upstream: [what triggers it, which call or agent runs before], downstream: [what runs after]}.
 - consumers: trace the output to everything that uses it (parsed, stored, shown, sent, used to choose or call a tool): [{does, ref, if_wrong}], where if_wrong says what breaks, or who is harmed, when the output is wrong.
 - channels: everything that reaches the model: [{name, kind, source, example, ref}]. kind is system_prompt | user_input | history | retrieval | tool_result | injected_state | variable. source is where the data is fetched from: the table and query, the API endpoint, the vector index and what is searched, the file, the cache. example is realistic and redacted. Set reaches_model: false for data that is loaded but not sent.
-- tools: every tool the call can use: [{name, side_effect, description, return_samples, ref}]. side_effect is read | write (changes stored state) | money (moves or commits money) | external_send (email, SMS, webhook, a post to a third party). Take return_samples from tests, fixtures, mocks or recorded responses, never made up; ref is the implementation.
+- tools: every tool the call can use: [{name, side_effect, description, return_samples, ref}]. side_effect is read | write (changes stored state) | money (moves or commits money) | external_send (email, SMS, webhook, a post to a third party) | output (a tool the model is forced to call only to return structured output; the app never runs it). Take return_samples from tests, fixtures, mocks, recorded responses or a run of the real tool code on fixture data (say which in ref), never made up; ref is the implementation.
+- A tool that hands the conversation to another agent (a handoff, a router's goto) ends this call's turn: add ends_turn: true to it in the configuration's tools, so Bench stops the simulated conversation where the app does. OpenAI Agents SDK handoff tools are recognized without it.
+- When one message mixes code-built text and the live input (a memory note such as "(Context: last order 1001)" followed by the customer's message), register both as fragments of the same message_group, the live input as a runtime_value fragment in its real position: Bench sends each test case's input there. Leaving it out means no case's input is ever sent.
 - guardrails: rules the code already enforces around the call (validation, limits, approvals, auth checks, filters, rate limits): [{statement, ref, kind, enforced_in, tool}]. kind is validation | limit | approval | auth | filter | rate_limit | other; enforced_in is code, or prompt when the rule exists only in the prompt text.
 - risk_tags: money | pii | identity | legal | external_send | security | safety | irreversible, only where the code supports them.
 - harness: {retries, timeout, parsing, validation, fallback, streaming, provider_mode, ref}: how output is parsed (regex, Pydantic or Zod schema), what happens when it is invalid, what the fallback model or default answer is. provider_mode is what the request asks the provider for: JSON mode (response_format), a JSON schema or structured outputs, tool_choice, temperature. Bench's simulation must reproduce it, or a reply the app would get as clean JSON is scored as wrapped in a code fence.
@@ -60,7 +67,7 @@ One JSON object:
 
 1. bench_register_calls with each call's dossier in calls[].dossier.
 2. bench_get_system_context to read expected_version, then bench_put_context_source with source {id: "dossier-system", kind: "user", category: "system_structure", scope: "system", title: "System dossier", text: <the JSON object as a string>}.
-3. bench_get_system_memory shows what Bench has already learned and the questions it still has. Answer them from the code when you can, as facts with kind and ref, in the next dossier.
+3. If your Bench server offers bench_get_system_memory, it shows what Bench has already learned and the questions it still has. Answer them from the code when you can, as facts with kind and ref, in the next dossier.
 4. After significant code changes, register again: calls keep their identity, and the dossier replaces the previous one.
 
 ## Example call dossier
