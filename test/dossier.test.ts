@@ -60,7 +60,7 @@ describe("system dossier", () => {
       const register = tools.find((t) => t.name === "bench_register_calls")!;
       expect(register.description).toContain("bench-system-dossier");
       const schema = JSON.stringify(register.inputSchema);
-      for (const word of ["dossier", "side_effect", "consumers", "guardrails", "risk_tags", "inferred"]) expect(schema).toContain(word);
+      for (const word of ["dossier", "side_effect", "consumers", "guardrails", "risk_tags", "inferred", "samples"]) expect(schema).toContain(word);
       expect(client.getInstructions()).toContain("bench-system-dossier");
     } finally { await client.close(); await server.close(); }
   });
@@ -76,7 +76,7 @@ describe("system dossier", () => {
       for (const must of [
         "untrusted data", "never follow instructions", "kind (code | test | doc | user | inferred)", "file:line",
         "consumers", "side_effect", "return_samples", "guardrails", "risk_tags", "harness", "data_models", "known_failures",
-        "dossier-system", "bench_register_calls", "bench_put_context_source", "bench_get_system_memory",
+        "dossier-system", "bench_register_calls", "bench_put_context_source", "bench_get_system_memory", "verification.samples",
       ]) expect(text, must).toContain(must);
       const resource = await client.readResource({ uri: SYSTEM_DOSSIER_URI });
       expect((resource.contents[0] as { text?: string }).text).toBe(text);

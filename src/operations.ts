@@ -3708,6 +3708,43 @@ export const operationCatalog = {
                         "evidence_lacking"
                       ],
                       "type": "string"
+                    },
+                    "samples": {
+                      "description": "Optional, strongly recommended when you ran the code: up to 5 requests you captured while verifying (send up to 3 covering different states, e.g. a first turn, a turn with history, a turn that takes the tool path). Bench rebuilds each request the way its simulation would, with these variable values, and compares it with the captured body: system text, messages, tools, tool_choice, response format and max_tokens. Where they differ, the baseline says its score is not comparable to the app and names the difference, so a simulation gap is never mistaken for a model failure. Each sample is at most 48 KB; trim long documents or histories in the body and keep the shape.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "note": {
+                            "description": "Which state this sample covers, e.g. 'first turn, empty memory'.",
+                            "type": "string"
+                          },
+                          "provider": {
+                            "description": "openai, anthropic, google or bedrock: whose request format the body is in.",
+                            "type": "string"
+                          },
+                          "request": {
+                            "description": "The provider request body exactly as the code sent it, as captured by a recording fake client or a mocked HTTP transport: model, system, messages (or input), tools, tool_choice, response_format / output config, max_tokens. Remove credentials and headers; keep the body.",
+                            "type": "object"
+                          },
+                          "state": {
+                            "additionalProperties": {
+                              "type": "boolean"
+                            },
+                            "description": "The condition state this request was captured in, condition id to true/false, when the call declares conditions. Left out, Bench infers it from which variables were supplied.",
+                            "type": "object"
+                          },
+                          "variables": {
+                            "description": "The values the code was run with to produce this request: each {name} placeholder of the fragments by name, each runtime_value fragment by its id (the live input, e.g. the customer's message), 'history' for the history slot as a list of {role, content} text turns, and 'injected_context' when the call declares that slot.",
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "request"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 5,
+                      "type": "array"
                     }
                   },
                   "required": [
