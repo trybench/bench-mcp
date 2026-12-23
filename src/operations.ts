@@ -1701,6 +1701,203 @@ export const operationCatalog = {
       "read_only": false
     },
     {
+      "auth": "credential",
+      "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: re-run in the user's app; simulation_only: re-run in Bench's simulation; not_proven; make_it_yourself: no file edit Bench can write; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
+      "id": "get_run_fixes",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/evaluation-runs/{id}/fixes",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "description": "Prepare the fixes for a finished check again (for example after a failed attempt). Runs in the background; poll get_run_fixes. Does not use the account's evaluations, but confirm with the user first. Does not start an evaluation.",
+      "id": "replan_run_fixes",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/evaluation-runs/{id}/fixes",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "account",
+      "description": "Open the draft pull request with the fixes Bench prepared for a check (fixes left out are never included). External write: confirm with the user before calling. Requires a paid plan and the GitHub App on the repository. Bench never merges. Does not start an evaluation.",
+      "id": "open_run_fix_pr",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/evaluation-runs/{id}/fixes/pr",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "What needs the user's decision across their AI systems, most important first: fix PRs ready to review, fixes ready without a PR, security tests that got through, failed checks and production alerts. Each item has one next step. Read-only; does not start an evaluation.",
+      "id": "get_inbox",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/inbox",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "The item's key from get_inbox, such as fixes:123 or alert:7",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "description": "Hide one inbox item for the user who dismisses it. Does not start an evaluation.",
+      "id": "dismiss_inbox_item",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/inbox/dismiss",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "Where Bench tells the user that a check finished, a security test got through or production behavior changed: email to the account address and/or a webhook (Slack incoming-webhook URLs get a Slack message; other URLs get signed JSON). Set only to the user's explicit choice.",
+      "id": "get_notification_settings",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/notification-settings",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "description": "Email the account address",
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "events": {
+            "additionalProperties": false,
+            "properties": {
+              "check_finished": {
+                "type": "boolean"
+              },
+              "production_alert": {
+                "type": "boolean"
+              },
+              "security_issue": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "webhook": {
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "description": "https URL on a public host; empty string removes the webhook. A new URL gets a new signing secret, returned once as webhook.secret",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Where Bench tells the user that a check finished, a security test got through or production behavior changed: email to the account address and/or a webhook (Slack incoming-webhook URLs get a Slack message; other URLs get signed JSON). Set only to the user's explicit choice.",
+      "id": "set_notification_settings",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "PUT",
+      "path": "/api/notification-settings",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "account",
+      "description": "Send a test message to the user's notification settings.",
+      "id": "test_notifications",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/notification-settings/test",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
       "auth": "account",
       "body": {
         "additionalProperties": false,
@@ -4165,6 +4362,87 @@ export const operationCatalog = {
       "mcp_legacy": false,
       "method": "POST",
       "path": "/api/ai-systems/{id}/fix-pr",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "The fixes Bench prepared for each call of an AI system, from its latest finished check: how sure Bench is about each, the rules it addresses, and the PR if one is open. Read-only; does not start an evaluation.",
+      "id": "list_system_fixes",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/fixes",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
+      "description": "What Bench does with fixes after each check on this system: report (show them, open nothing), draft_pr (default: open one draft PR, at most 2 open at a time), keep_updated (also replace its older PR for the same call). Bench never merges. Set it only to the user's explicit choice.",
+      "id": "get_automation_level",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/automation",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "description": "report: show fixes, open nothing; draft_pr: open one draft PR per check (at most 2 Bench PRs open per repository); keep_updated: draft_pr that also closes its older PR for the same call",
+            "enum": [
+              "report",
+              "draft_pr",
+              "keep_updated"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "type": "object"
+      },
+      "description": "What Bench does with fixes after each check on this system: report (show them, open nothing), draft_pr (default: open one draft PR, at most 2 open at a time), keep_updated (also replace its older PR for the same call). Bench never merges. Set it only to the user's explicit choice.",
+      "id": "set_automation_level",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "PUT",
+      "path": "/api/ai-systems/{id}/automation",
       "path_parameters": {
         "id": {
           "minLength": 1,

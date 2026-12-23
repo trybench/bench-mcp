@@ -186,6 +186,34 @@ describe("setup and after-check guidance", () => {
     expect(instructions).toContain("Start only after the user agrees.");
   });
 
+  it("exposes the tools the after-check guidance names", async () => {
+    const tools = (await (await connect(new StubApi())).listTools()).tools;
+    const byName = new Map(tools.map((t) => [t.name, t]));
+    for (const name of [
+      "bench_get_run_fixes",
+      "bench_list_system_fixes",
+      "bench_get_automation_level",
+      "bench_get_inbox",
+      "bench_get_notification_settings",
+    ])
+      expect(byName.get(name)?.annotations?.readOnlyHint, name).toBe(true);
+    // Planning again, opening a PR or changing what Bench does are writes.
+    for (const name of [
+      "bench_replan_run_fixes",
+      "bench_open_run_fix_pr",
+      "bench_set_automation_level",
+      "bench_set_notification_settings",
+      "bench_test_notifications",
+    ])
+      expect(byName.get(name)?.annotations?.readOnlyHint, name).not.toBe(true);
+    // Dismissing an inbox row is a web decision, not the agent's.
+    expect(byName.has("bench_dismiss_inbox_item")).toBe(false);
+    // Every tool the instructions name exists.
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    for (const named of new Set(instructions.match(/bench_[a-z_]+/g) ?? []))
+      if (named !== "bench_scan_repo") expect(byName.has(named), named).toBe(true);
+  });
+
   it("reports the fixes after a check and applies one by number", async () => {
     const instructions = (await connect(new StubApi())).getInstructions() ?? "";
     expect(instructions).toContain("call bench_get_run_fixes");
