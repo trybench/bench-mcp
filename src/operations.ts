@@ -3501,7 +3501,7 @@ export const operationCatalog = {
                         "type": "object"
                       },
                       "text": {
-                        "description": "The string the model receives with every variable written as {name}. Supply the resolved string (what the code produces), not the source code that builds it. Omit for runtime_value. In a resolved string, ${...} and {{...}} are literal text unless declared as variables; a literal {word} the app sends (DSPy writes {next_thought}) cannot be written yet: say so in notes.",
+                        "description": "The string the model receives with every variable written as {name}. Supply the resolved string (what the code produces), not the source code that builds it. Omit for runtime_value. In a resolved string, ${...} and {{...}} are literal text unless declared as variables; write a literal {word} the app sends (DSPy's {next_thought}) as \\{word}; Bench sends it without the backslash.",
                         "type": "string"
                       },
                       "text_provenance": {
