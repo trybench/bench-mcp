@@ -167,6 +167,34 @@ describe("tool surface", () => {
   });
 });
 
+describe("setup and after-check guidance", () => {
+  it("says what goes to Bench and what stays local", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    expect(instructions).toContain("What goes to Bench and what stays local");
+    expect(instructions).toContain("secrets, .env files and credentials");
+    expect(instructions).toContain("only when the GitHub App is connected");
+  });
+
+  it("asks the three setup questions in order before spending", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    const q1 = instructions.indexOf("Q1. Which system and calls");
+    const q2 = instructions.indexOf("Q2. Are these the rules");
+    const q3 = instructions.indexOf("Q3. Start the check");
+    expect(q1).toBeGreaterThan(-1);
+    expect(q2).toBeGreaterThan(q1);
+    expect(q3).toBeGreaterThan(q2);
+    expect(instructions).toContain("Start only after the user agrees.");
+  });
+
+  it("reports the fixes after a check and applies one by number", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    expect(instructions).toContain("call bench_get_run_fixes");
+    expect(instructions).toContain("Draft PR #N is ready");
+    expect(instructions).toContain("apply Bench change N");
+    expect(instructions).toContain("Never apply a fix marked left_out");
+  });
+});
+
 describe("authentication", () => {
   it("sends the API key as a bearer token on every call", async () => {
     api.on("GET", "/api/auth/me", { email: "user@example.com" });
