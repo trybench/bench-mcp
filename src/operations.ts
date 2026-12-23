@@ -3371,7 +3371,7 @@ export const operationCatalog = {
                             "type": "object"
                           },
                           "effective": {
-                            "description": "Values the provider call really gets, e.g. after a wrapper drops or adds options, as wire values. Bench replays: temperature, top_p, top_k; max_tokens (or max_completion_tokens, max_output_tokens, maxOutputTokens); reasoning_effort or reasoning: {effort}; stop or stop_sequences, seed, frequency_penalty, presence_penalty; and the app's own loop limits max_turns and max_tool_calls (e.g. 1 for a single request, crewai max_iter, pydantic-ai request_limit). Other keys are kept as evidence only.",
+                            "description": "Values the provider call really gets, e.g. after a wrapper drops or adds options, as wire values. Bench replays: temperature, top_p, top_k; max_tokens (or max_completion_tokens, max_output_tokens, maxOutputTokens); reasoning_effort or reasoning: {effort}; stop or stop_sequences, seed, frequency_penalty, presence_penalty; and the app's own loop limits max_turns and max_tool_calls (e.g. 1 for a single request, crewai max_iter, pydantic-ai request_limit; leave them out when the app sets no limit, and Bench uses its default of 8). Other keys are kept as evidence only.",
                             "type": "object"
                           },
                           "effective_provenance": {
@@ -3501,7 +3501,7 @@ export const operationCatalog = {
                         "type": "object"
                       },
                       "text": {
-                        "description": "The string the model receives with every variable written as {name}. Supply the resolved string (what the code produces), not the source code that builds it. Omit for runtime_value.",
+                        "description": "The string the model receives with every variable written as {name}. Supply the resolved string (what the code produces), not the source code that builds it. Omit for runtime_value. In a resolved string, ${...} and {{...}} are literal text unless declared as variables; a literal {word} the app sends (DSPy writes {next_thought}) cannot be written yet: say so in notes.",
                         "type": "string"
                       },
                       "text_provenance": {
@@ -3601,7 +3601,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "key": {
-                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function>. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: <file>::<variable>#0 (or <Class.attribute>#0), with key_source agent.",
+                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function, counted from 0>. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: <file>::<variable>#0 (or <Class.attribute>#0), with key_source agent; an agent held in a local variable inside a function is keyed by that function. A second kind of request the same agent sends (a summarizer, a retry with another format) takes the next ordinal, #1.",
                   "type": "string"
                 },
                 "key_source": {
@@ -3868,7 +3868,7 @@ export const operationCatalog = {
                             "type": "object"
                           },
                           "variables": {
-                            "description": "The values the code was run with to produce this request: each {name} placeholder of the fragments by name, each runtime_value fragment by its id (the live input, e.g. the customer's message), 'history' for the history slot as a list of {role, content} text turns, and 'injected_context' when the call declares that slot.",
+                            "description": "The values the code was run with to produce this request: each {name} placeholder of the fragments by name, each runtime_value fragment by its id (the live input, e.g. the customer's message), 'history' for the history slot (a list of {role, content} text turns; for a tool_turns slot, assistant turns carry tool_calls [{id, name, arguments}] and tool turns have role 'tool' and tool_call_id), and 'injected_context' when the call declares that slot. 'history' always means the history slot: do not name a template variable history.",
                             "type": "object"
                           }
                         },
