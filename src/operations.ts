@@ -3371,7 +3371,7 @@ export const operationCatalog = {
                             "type": "object"
                           },
                           "effective": {
-                            "description": "Values the provider call really gets, e.g. after a wrapper drops or adds options",
+                            "description": "Values the provider call really gets, e.g. after a wrapper drops or adds options, as wire values. Bench replays: temperature, top_p, top_k; max_tokens (or max_completion_tokens, max_output_tokens, maxOutputTokens); reasoning_effort or reasoning: {effort}; stop or stop_sequences, seed, frequency_penalty, presence_penalty; and the app's own loop limits max_turns and max_tool_calls (e.g. 1 for a single request, crewai max_iter, pydantic-ai request_limit). Other keys are kept as evidence only.",
                             "type": "object"
                           },
                           "effective_provenance": {
@@ -3478,6 +3478,7 @@ export const operationCatalog = {
                         "type": "string"
                       },
                       "role": {
+                        "description": "The role the text is sent under. Text sent outside the message list counts as system: the Responses API's top-level instructions, Anthropic's system parameter, Gemini's system_instruction. Say which in harness.ref.",
                         "enum": [
                           "system",
                           "developer",
@@ -3600,7 +3601,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "key": {
-                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function>. Never a line number or a name you chose.",
+                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function>. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: <file>::<variable>#0 (or <Class.attribute>#0), with key_source agent.",
                   "type": "string"
                 },
                 "key_source": {
@@ -3638,6 +3639,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "output_format": {
+                  "description": "How the call asks the provider for its reply, exactly as sent. Omit for plain text. One of: {type: \"json_schema\", name, strict, schema: <the JSON schema sent, e.g. response_format.json_schema or the Responses API text.format>}; {type: \"json_object\"} (JSON mode without a schema); {type: \"tool_use\", tool: \"<name>\"} when the reply comes back as the arguments of a tool the model is forced to call, or {type: \"tool_use\", tools: [\"<name>\", ...]} when the model picks one of several output tools (list them in the configuration's tools with side_effect output). Bench replays this format, so give the schema the code really sends (a pydantic model's model_json_schema(), a zod schema's JSON form).",
                   "type": "object"
                 },
                 "scope": {
@@ -3648,7 +3650,7 @@ export const operationCatalog = {
                   "type": "string"
                 },
                 "shape": {
-                  "description": "Fingerprint of the call (argument names, model expression, enclosing function parameters), required when key_source is ast; lets Bench recognize the call after a rename or move",
+                  "description": "Fingerprint of the call (argument names, model expression, enclosing function parameters), required when key_source is ast; lets Bench recognize the call after a rename or move. Opaque text compared as a whole: keep the same spelling between registrations.",
                   "type": "string"
                 },
                 "slots": {
@@ -3752,6 +3754,22 @@ export const operationCatalog = {
                         "additionalProperties": false,
                         "description": "injected_context slots only: a ReAct agent's text tool loop. The tools its prompt describes, called in the reply's text (Action / Action Input); the app appends each step and the tool's result (Observation) as a message of the slot's role until the model writes the final answer. Markers default to the ReAct wording.",
                         "properties": {
+                          "action": {
+                            "description": "Default 'Action:'",
+                            "type": "string"
+                          },
+                          "action_input": {
+                            "description": "Default 'Action Input:'",
+                            "type": "string"
+                          },
+                          "final_answer": {
+                            "description": "Default 'Final Answer:'",
+                            "type": "string"
+                          },
+                          "observation": {
+                            "description": "Default '\\nObservation: '",
+                            "type": "string"
+                          },
                           "style": {
                             "enum": [
                               "react"
@@ -3762,15 +3780,15 @@ export const operationCatalog = {
                             "items": {
                               "additionalProperties": false,
                               "properties": {
-                                "name": {
-                                  "description": "The tool's name as the prompt writes it",
-                                  "type": "string"
-                                },
                                 "description": {
                                   "type": "string"
                                 },
                                 "input_schema": {
                                   "type": "object"
+                                },
+                                "name": {
+                                  "description": "The tool's name as the prompt writes it",
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -3779,22 +3797,6 @@ export const operationCatalog = {
                               "type": "object"
                             },
                             "type": "array"
-                          },
-                          "action": {
-                            "description": "Default 'Action:'",
-                            "type": "string"
-                          },
-                          "action_input": {
-                            "description": "Default 'Action Input:'",
-                            "type": "string"
-                          },
-                          "observation": {
-                            "description": "Default '\\nObservation: '",
-                            "type": "string"
-                          },
-                          "final_answer": {
-                            "description": "Default 'Final Answer:'",
-                            "type": "string"
                           }
                         },
                         "required": [
@@ -3823,6 +3825,7 @@ export const operationCatalog = {
                           "type": "string"
                         },
                         "states_checked": {
+                          "description": "How many states you ran the prompt-building code for: each combination of `when` conditions you exercised, or, for a call without conditions, each sample input you rendered.",
                           "type": "integer"
                         },
                         "states_matched": {
