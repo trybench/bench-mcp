@@ -3812,6 +3812,112 @@ export const operationCatalog = {
                   },
                   "type": "array"
                 },
+                "tool_step_message": {
+                  "additionalProperties": false,
+                  "description": "Only for an agent framework that appends its own user message after every tool step's results, as DSPy ReAct sends its turn budget: that message, with {turn}, {turns_used}, {turns_left} and {max_turns} filled by Bench for each step.",
+                  "properties": {
+                    "after_last_turn_text": {
+                      "description": "Sent instead of text once the turns are used up, e.g. DSPy's \"No turns remain. Call `submit` now with your final outputs.\". Needs max_turns.",
+                      "type": "string"
+                    },
+                    "last_turn_text": {
+                      "description": "Sent instead of text on the last turn ({turns_left} is 0), e.g. DSPy's \"Turn 20 of 20 (this is your last turn).\". Needs max_turns.",
+                      "type": "string"
+                    },
+                    "max_turns": {
+                      "description": "The turn limit the app counts against (DSPy's max_iters); required when a text uses {turns_left} or {max_turns}.",
+                      "maximum": 1000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "role": {
+                      "description": "Always user (the default)",
+                      "enum": [
+                        "user"
+                      ],
+                      "type": "string"
+                    },
+                    "source": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "text": {
+                      "description": "The message as a captured request shows it, written like fragment text with the step variables: {turn} is the request about to be sent (the loop's first is 1, so 2 after the first tool step), {turns_used} the turns already taken, {turns_left} the turns left after this one, {max_turns} the limit. Write a literal {word} the app sends as \\{word}.",
+                      "type": "string"
+                    },
+                    "text_provenance": {
+                      "description": "resolved_string = you ran or evaluated the code to get the text; source_text = read from the source without running it",
+                      "enum": [
+                        "resolved_string",
+                        "source_text"
+                      ],
+                      "type": "string"
+                    },
+                    "variables": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "expr": {
+                            "description": "The expression exactly as written in the code, e.g. turn_index + 1 or max_iters",
+                            "type": "string"
+                          },
+                          "format_hint": {
+                            "description": "What the value looks like, from running the code",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "simple",
+                              "attribute",
+                              "index",
+                              "expression",
+                              "converted"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The step variable this entry documents",
+                            "enum": [
+                              "turn",
+                              "turns_used",
+                              "turns_left",
+                              "max_turns"
+                            ],
+                            "type": "string"
+                          },
+                          "source": {
+                            "enum": [
+                              "literal",
+                              "code",
+                              "command_output",
+                              "runtime_input"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "expr"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "type": "object"
+                },
                 "verification": {
                   "additionalProperties": false,
                   "properties": {

@@ -81,6 +81,39 @@ describe("system dossier", () => {
     } finally { await client.close(); await server.close(); }
   });
 
+  it("describes and forwards the message an agent loop sends after each tool step", async () => {
+    // DSPy ReAct's turn budget, as the dspy-airline registration writes it.
+    const tool_step_message = {
+      role: "user", text: "<turn_budget>\nTurn {turn} of {max_turns} ({turns_left} more after this one).\n</turn_budget>",
+      last_turn_text: "<turn_budget>\nTurn {turn} of {max_turns} (this is your last turn).\n</turn_budget>",
+      after_last_turn_text: "<turn_budget>\nNo turns remain. Call `submit` now with your final outputs.\n</turn_budget>",
+      max_turns: 20, text_provenance: "resolved_string", source: { file: "dspy/predict/react.py", line: 221 },
+      variables: [{ name: "turn", expr: "turn_index + 1", kind: "expression", source: "code" }],
+    };
+    const body = {
+      repo_full_name: "stanfordnlp/dspy", branch: "main",
+      calls: [{ key: "docs/agent.ipynb::agent.react#0", key_source: "agent", name: "react", scope: "production",
+        configurations: [{ source: "code", model: "gpt-4o-mini" }],
+        fragments: [{ id: "sys", role: "system", kind: "text", text: "You are an airline agent." },
+          { id: "user_request", role: "user", kind: "runtime_value" }],
+        tool_step_message, verification: { level: "agent_verified" } }],
+    };
+    const { client, server, sent } = await connect({ calls: [] });
+    try {
+      const { tools } = await client.listTools();
+      const schema = tools.find((t) => t.name === "bench_register_calls")!.inputSchema as {
+        properties: { body: { properties: { calls: { items: { properties: Record<string, { description?: string }> } } } } };
+      };
+      const field = schema.properties.body.properties.calls.items.properties.tool_step_message;
+      expect(field?.description).toContain("after every tool step");
+      expect(field?.description).toContain("DSPy ReAct");
+      for (const word of ["last_turn_text", "after_last_turn_text", "max_turns", "{turns_left}"]) expect(JSON.stringify(field), word).toContain(word);
+      const result = await client.callTool({ name: "bench_register_calls", arguments: { path: { id: 42 }, body } });
+      expect(result.isError).not.toBe(true);
+      expect(sent[0]?.body).toEqual(body);
+    } finally { await client.close(); await server.close(); }
+  });
+
   it("describes the dossier and points registration at the playbook", async () => {
     const { client, server } = await connect();
     try {
