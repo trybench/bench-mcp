@@ -2069,9 +2069,12 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "List the system's SDK real app test reports (five per page; offset pages). Each has score_coverage: the SDK's own checks (sdk_checks) and whether Bench's rules were graded on the app's answers (bench_rules.measured, only after a fix confirmation compared the report), with a label to quote instead of the bare score, e.g. \"SDK checks 10/10 · Bench rules not measured in the real app\". cost_basis says whether the model calls sent token usage; when measured is false, any cost is an estimate (note). Does not start an evaluation.",
+      "description": "List the system's SDK real app test reports (five per page; offset pages). Each has score_coverage: the SDK's own checks (sdk_checks) and whether Bench's rules were graded on the app's answers (bench_rules.measured, only after a fix confirmation compared the report), with a label to quote instead of the bare score, e.g. \"SDK checks 10/10 · Bench rules not measured in the real app\". cost_basis says whether the model calls sent token usage; when measured is false, any cost is an estimate (note). view=summary leaves out each case's spans, output and case definition; report_id with case_id returns one case in full. Does not start an evaluation.",
       "id": "list_runtime_evaluations",
       "mcp": true,
+      "mcp_default_query": {
+        "view": "summary"
+      },
       "mcp_legacy": false,
       "method": "GET",
       "path": "/api/ai-systems/{id}/runtime-evaluations",
@@ -2084,10 +2087,28 @@ export const operationCatalog = {
       "query": {
         "additionalProperties": false,
         "properties": {
+          "case_id": {
+            "description": "With report_id: the case to read in full.",
+            "type": "string"
+          },
           "environment": {
+            "description": "Only reports from this environment.",
             "type": "string"
           },
           "offset": {
+            "description": "Reports to skip (five per page).",
+            "type": "string"
+          },
+          "report_id": {
+            "description": "With case_id: one report's case in full, spans included.",
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: each case's id, split, status, checks and findings, without spans (five reports in full can be over 100,000 characters). full (the default over HTTP): everything.",
+            "enum": [
+              "summary",
+              "full"
+            ],
             "type": "string"
           }
         },

@@ -672,8 +672,14 @@ describe("system context tools", () => {
     const result = await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,offset:5}});
     expect(result.isError).toBeFalsy();
     expect(api.calls[0]?.url).toContain("offset=5");
+    expect(api.calls[0]?.url).toContain("view=summary");
     await client.callTool({name:"bench_check_production_span",arguments:{trace_id:1,span_id:2,component_id:9,evidence_scope:"trace"}});
     expect(JSON.parse(api.calls[1]?.body ?? "{}")).toEqual({component_id:9,evidence_scope:"trace",provider:"rubric",share_with_typesafe:false});
+    await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,report_id:4,case_id:"TC-G0001"}});
+    expect(api.calls[2]?.url).toBe("/api/ai-systems/9/runtime-evaluations?report_id=4&case_id=TC-G0001");
+    const half = await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,report_id:4}});
+    expect(half.isError).toBe(true);
+    expect(api.calls).toHaveLength(3);
   });
   it("starts an explicitly approved whole system without expanding a prompt selection", async () => {
     api.on("POST", "/api/evaluation-runs/system", { runs: [{id: 81}] }, 202);
