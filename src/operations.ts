@@ -1462,6 +1462,9 @@ export const operationCatalog = {
       "query": {
         "additionalProperties": false,
         "properties": {
+          "ai_system_id": {
+            "type": "string"
+          },
           "include_active": {
             "type": "string"
           },
@@ -1484,7 +1487,20 @@ export const operationCatalog = {
       "path_parameters": {},
       "query": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "call_site_id": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "repo_full_name": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "read_only": true
