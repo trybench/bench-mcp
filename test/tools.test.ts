@@ -839,3 +839,16 @@ describe("GitHub scanning hidden (the default)", () => {
     expect(client.getInstructions()).toContain("1. bench_scan_repo");
   });
 });
+
+describe("tool result text", () => {
+  it("keeps a large result compact so indentation does not stretch it past one tool call", async () => {
+    const { resultText, PRETTY_LIMIT } = await import("../src/tools/register.js");
+    const small = { a: [1, 2] };
+    expect(resultText(small)).toBe(JSON.stringify(small, null, 2));
+    const rows = Array.from({ length: 400 }, (_, i) => ({ id: `TC-${i}`, nested: { passed: i % 2 === 0, score: 0.5 } }));
+    const big = { rows };
+    expect(JSON.stringify(big, null, 2).length).toBeGreaterThan(PRETTY_LIMIT);
+    expect(resultText(big)).toBe(JSON.stringify(big));
+    expect(resultText(undefined)).toBe("null");
+  });
+});
