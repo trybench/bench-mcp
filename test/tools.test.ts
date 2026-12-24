@@ -211,7 +211,8 @@ describe("setup and after-check guidance", () => {
     // Every tool the instructions name exists.
     const instructions = (await connect(new StubApi())).getInstructions() ?? "";
     for (const named of new Set(instructions.match(/bench_[a-z_]+/g) ?? []))
-      if (named !== "bench_scan_repo") expect(byName.has(named), named).toBe(true);
+      // bench_fix is a field of a published report, not a tool.
+      if (named !== "bench_scan_repo" && named !== "bench_fix") expect(byName.has(named), named).toBe(true);
   });
 
   it("reports the fixes after a check and applies one by number", async () => {
@@ -265,7 +266,7 @@ describe("request shapes", () => {
     });
 
     expect(api.calls[0]?.url).toBe(
-      "/api/repos/trybench/bench-api/baseline/latest?branch=dev&call_site_id=agents%2Fsupport.py%3A120",
+      "/api/repos/trybench/bench-api/baseline/latest?branch=dev&call_site_id=agents%2Fsupport.py%3A120&view=summary",
     );
   });
 
@@ -758,7 +759,20 @@ describe("system context tools", () => {
     const result = await client.callTool({ name: "bench_get_fix_brief", arguments: { run_id: 42 } });
     expect(result.isError).not.toBe(true);
     expect(api.calls).toHaveLength(1);
-    expect(api.calls[0]?.url).toBe("/api/evaluation-runs/42/fix-brief");
+    expect(api.calls[0]?.url).toBe("/api/evaluation-runs/42/fix-brief?view=summary");
+  });
+  it("reads a run's evidence as a summary by default and a section page on request", async () => {
+    api.on("GET", "/api/evaluation-runs/42/artifacts", { view: "summary" });
+    const client = await connect(api);
+    await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42 } });
+    await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42, section: "optimize", path: "combos_tested", offset: 10, limit: 5 } });
+    expect(api.calls.map(call => call.url)).toEqual([
+      "/api/evaluation-runs/42/artifacts?view=summary",
+      "/api/evaluation-runs/42/artifacts?section=optimize&path=combos_tested&offset=10&limit=5",
+    ]);
+    const bad = await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42, path: "combos_tested" } });
+    expect(bad.isError).toBe(true);
+    expect(api.calls).toHaveLength(2);
   });
 });
 

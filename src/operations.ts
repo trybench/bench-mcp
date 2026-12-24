@@ -26,16 +26,36 @@ export const operationCatalog = {
     },
     {
       "auth": "public",
-      "description": "List operations. Does not start an evaluation.",
+      "description": "List the operations of Bench's HTTP and SDK contract. view=summary lists each in one line (id, method, path, read_only, first sentence); id=<operation id> returns one operation with its inputs in full; q=<word> keeps operations whose id, path or description contains it. Without parameters the whole catalog (about 120,000 characters). Does not start an evaluation.",
       "id": "list_operations",
       "mcp": true,
+      "mcp_default_query": {
+        "view": "summary"
+      },
       "mcp_legacy": false,
       "method": "GET",
       "path": "/api/headless/operations",
       "path_parameters": {},
       "query": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "id": {
+            "description": "One operation's id (from view=summary), returned in full.",
+            "type": "string"
+          },
+          "q": {
+            "description": "Keep operations whose id, path or description contains this word.",
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: one line per operation. full: every operation with its inputs.",
+            "enum": [
+              "summary",
+              "full"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "read_only": true
@@ -1095,10 +1115,17 @@ export const operationCatalog = {
         "additionalProperties": false,
         "properties": {
           "branch": {
-            "description": "Repository branch, required for branch-scoped operations.",
             "type": "string"
           },
           "call_site_id": {
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: a compact answer of at most about 36,000 characters (scores, criteria, the recommendation, one line per tested combination). full (the default over HTTP): the whole stored result, which can be megabytes.",
+            "enum": [
+              "summary",
+              "full"
+            ],
             "type": "string"
           }
         },
@@ -1184,9 +1211,12 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Get search optimize. Does not start an evaluation.",
+      "description": "Get the latest search and optimize result of a call site. view=summary returns one line per tested combination and the recommended one (the full result carries every case verdict of every combination and can be megabytes). For one run's evidence, paged, use get_evaluation_artifacts with section=optimize. Does not start an evaluation.",
       "id": "get_search_optimize",
       "mcp": true,
+      "mcp_default_query": {
+        "view": "summary"
+      },
       "mcp_legacy": false,
       "method": "GET",
       "path": "/api/repos/{owner}/{repo}/search-optimize/latest",
@@ -1204,10 +1234,17 @@ export const operationCatalog = {
         "additionalProperties": false,
         "properties": {
           "branch": {
-            "description": "Repository branch, required for branch-scoped operations.",
             "type": "string"
           },
           "call_site_id": {
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: a compact answer of at most about 36,000 characters (scores, criteria, the recommendation, one line per tested combination). full (the default over HTTP): the whole stored result, which can be megabytes.",
+            "enum": [
+              "summary",
+              "full"
+            ],
             "type": "string"
           }
         },
@@ -1237,10 +1274,17 @@ export const operationCatalog = {
         "additionalProperties": false,
         "properties": {
           "branch": {
-            "description": "Repository branch, required for branch-scoped operations.",
             "type": "string"
           },
           "call_site_id": {
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: a compact answer of at most about 36,000 characters (scores, criteria, the recommendation, one line per tested combination). full (the default over HTTP): the whole stored result, which can be megabytes.",
+            "enum": [
+              "summary",
+              "full"
+            ],
             "type": "string"
           }
         },
@@ -1564,7 +1608,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Get evaluation artifacts. Does not start an evaluation.",
+      "description": "Get one run's saved evidence: source, benchmark (rubric and test cases), baseline, optimize, recommendation and activity. view=summary is a compact answer; section=<stage> reads one stage, with path=<dotted path> to go deeper and offset/limit to page a list. Without parameters the whole record, which can be megabytes. Does not start an evaluation.",
       "id": "get_evaluation_artifacts",
       "mcp": true,
       "mcp_legacy": true,
@@ -1578,14 +1622,50 @@ export const operationCatalog = {
       },
       "query": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "limit": {
+            "description": "Items per list page (default 10, at most 50). A page holds fewer when they would not fit; continue from page.next_offset.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "description": "First item of a list page (default 0).",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "description": "Dotted path inside the section, from an omitted marker, e.g. combos_tested, combos_tested.3.tier2, scoring.cases.test_cases.",
+            "type": "string"
+          },
+          "section": {
+            "description": "Read one stage. A part too large for one answer is replaced by {\"omitted\": true, \"path\": ...}; pass that path to read it.",
+            "enum": [
+              "source",
+              "benchmark",
+              "baseline",
+              "optimize",
+              "recommendation",
+              "activity"
+            ],
+            "type": "string"
+          },
+          "view": {
+            "description": "summary: a compact answer of at most about 36,000 characters (scores, criteria, the recommendation, one line per tested combination). full (the default over HTTP): the whole stored result, which can be megabytes.",
+            "enum": [
+              "summary",
+              "full"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "read_only": true
     },
     {
       "auth": "credential",
-      "description": "Get fix brief. Does not start an evaluation.",
+      "description": "Get a completed run's pinned evidence and code-fix instructions. view=summary carries the evidence in summary form (read the rest through get_evaluation_artifacts sections); without it the whole evidence, which can be hundreds of kilobytes. Does not start an evaluation.",
       "id": "get_fix_brief",
       "mcp": true,
       "mcp_legacy": true,
@@ -1599,7 +1679,16 @@ export const operationCatalog = {
       },
       "query": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "view": {
+            "description": "summary: the evidence in summary form, at most about 36,000 characters. full (the default over HTTP): all of it.",
+            "enum": [
+              "summary",
+              "full"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "read_only": true
@@ -1718,7 +1807,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: re-run in the user's app; simulation_only: re-run in Bench's simulation; not_proven; make_it_yourself: no file edit Bench can write; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
+      "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: the user's own app, run with the Bench SDK with and without the fix, got better and nothing got worse; in_app holds that comparison once an SDK report was published with bench_fix; simulation_only: re-run in Bench's simulation; not_proven; make_it_yourself: no file edit Bench can write; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
       "id": "get_run_fixes",
       "mcp": true,
       "mcp_legacy": false,
@@ -2010,10 +2099,34 @@ export const operationCatalog = {
       "auth": "credential",
       "body": {
         "additionalProperties": true,
-        "properties": {},
+        "properties": {
+          "bench_fix": {
+            "additionalProperties": false,
+            "description": "Only on a report made with one of Bench's fixes applied: the check's run_id and the fix's id (fix_id, from the check's fixes). before_evaluation_id is optional: by default the latest earlier report on the same cases without bench_fix is the report without the fix.",
+            "properties": {
+              "before_evaluation_id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "fix_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "run_id": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "run_id",
+              "fix_id"
+            ],
+            "type": "object"
+          }
+        },
         "type": "object"
       },
-      "description": "Publish an SDK real app test report (maximum 500 KB). Execute the actual application with the SDK evaluateSystem/evaluate_system API first. Uploaded results remain client-reported evidence, not hosted verification.",
+      "description": "Publish an SDK real app test report (maximum 500 KB). Execute the actual application with the SDK evaluateSystem/evaluate_system API first. To confirm one of Bench's fixes in the app: publish a report without the fix, apply the fix in the local copy, run the same cases again (the check's own Bench cases let Bench grade its rules too) and publish that report with bench_fix {run_id, fix_id}. Bench compares the two reports; the fix is labeled confirmed_in_app only when nothing got worse and its rules improved, and fix_confirmation in the reply says where the comparison stands. Uploaded results remain client-reported evidence, not hosted verification.",
       "id": "publish_runtime_evaluation",
       "mcp": true,
       "mcp_legacy": false,
