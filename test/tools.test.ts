@@ -141,6 +141,10 @@ describe("tool surface", () => {
       "bench_check_production_span",
       "bench_get_production_check",
       "bench_retry_production_check",
+      "bench_get_production_security",
+      "bench_update_production_security_finding",
+      "bench_get_production_security_policy",
+      "bench_set_production_security_policy",
     ].sort());
   });
 

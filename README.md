@@ -2,7 +2,7 @@
 
 Bench as an MCP server. Bench evaluates and improves AI systems: the agents, prompts, tools, model configuration and hand-offs that make up an application. From Claude Code, Claude Desktop, Codex or any other MCP client, a coding agent can bring a system into Bench, record what it is for, read Bench's quality and cost findings, start a bench (benchmark, baseline, optimize, recommend), publish real app test reports and follow production checks.
 
-The server is a thin client of the Bench REST API. It holds no policy of its own: authentication, plan gating, evaluation spend and workspace scoping all live in the API, so a tool call is gated exactly like the equivalent web action. It exposes 144 tools: 49 hand-written ones with detailed descriptions, and one generated tool per remaining operation in the shared operation catalog (138 operations are MCP-visible; the catalog is also available at run time through `bench_list_operations`).
+The server is a thin client of the Bench REST API. It holds no policy of its own: authentication, plan gating, evaluation spend and workspace scoping all live in the API, so a tool call is gated exactly like the equivalent web action. It exposes 166 tools (163 while GitHub scanning is hidden, see below): 55 hand-written ones with detailed descriptions, and one generated tool per remaining operation in the shared operation catalog (154 operations are MCP-visible; the catalog is also available at run time through `bench_list_operations`).
 
 Hosted endpoints: `https://mcp.usebench.ai/mcp` (production) and `https://mcp.staging.usebench.ai/mcp` (staging). Credentials are separate between environments.
 
@@ -174,6 +174,9 @@ Every tool name below is generated from or hand-written against the shared opera
 | `bench_check_production_span`, `bench_get_production_check`, `bench_retry_production_check` | Check one span by hand once content is captured; read or retry a check |
 | `bench_get_production_trends` | Per-criterion production pass rates against the bench baseline and earlier production, with regression, new failure pattern and recovery alerts. Recomputes from saved checks; uses no evaluations |
 | `bench_list_production_alerts`, `bench_acknowledge_production_alert` | List trend alerts by status; acknowledge one (it stays live until production recovers) |
+| `bench_get_production_security` | Security findings from the scan of every production trace: summary counts, guard activity and findings with masked evidence. No model call, no evaluations |
+| `bench_update_production_security_finding` | Acknowledge or resolve a finding, or add it to the tests so every next check replays it as an attack |
+| `bench_get_production_security_policy`, `bench_set_production_security_policy` | Guard mode (monitor, redact, block), allowed link hosts, and whether critical findings join the tests on their own |
 
 **GitHub and pull requests**: the fallback path
 
