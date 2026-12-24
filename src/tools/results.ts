@@ -23,7 +23,8 @@ export function registerResultTools(server: McpServer, context: ToolContext): vo
       handler: async (args, ctx) =>
         ctx.client.request(
           `/api/repos/${encodeURIComponent(args.owner as string)}/${encodeURIComponent(args.repo as string)}/${path}`,
-          { query: { branch: args.branch as string, call_site_id: args.call_site_id as string } },
+          // The full stored result can be megabytes; the summary keeps the headline.
+          { query: { branch: args.branch as string, call_site_id: args.call_site_id as string, view: "summary" } },
         ),
     });
   };
@@ -31,14 +32,14 @@ export function registerResultTools(server: McpServer, context: ToolContext): vo
   stageResult(
     "bench_get_baseline",
     "Get baseline scores",
-    "Return how the current prompt scored: overall quality, per-case results and projected cost per run. This is the 'before' half of any comparison.\n\nCheck the run's own health before quoting the score. `model_substituted` with `model_used` means the call site declared no model and was scored against a default, so the number is not for the model in production. `unscored_count` and `case_errors` mean cases that never scored. `fallback_notes` and `judge_audit` report where the harness had to compensate or where its judges disagreed. Say so when any of these are set, rather than reporting the score alone.",
+    "Return how the current prompt scored: overall quality, per-rule results and projected cost per run (per-case verdicts through bench_get_evaluation_artifacts with section=baseline). This is the 'before' half of any comparison.\n\nCheck the run's own health before quoting the score. `model_substituted` with `model_used` means the call site declared no model and was scored against a default, so the number is not for the model in production. `unscored_count` and `case_errors` mean cases that never scored. `fallback_notes` and `judge_audit` report where the harness had to compensate or where its judges disagreed. Say so when any of these are set, rather than reporting the score alone.",
     "baseline/latest",
   );
 
   stageResult(
     "bench_get_optimization",
     "Get optimization results",
-    "Return what the search found: the prompt and model candidates tested, their scores and costs, and the recommended combination. This is the 'after' half, and the source of the prompt to apply.",
+    "Return what the search found: one line per prompt and model candidate tested with its score and cost, the top candidates and the recommended combination. This is the 'after' half, and the source of the prompt to apply. For one run's per-case detail use bench_get_evaluation_artifacts with section=optimize.",
     "search-optimize/latest",
   );
 

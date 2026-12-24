@@ -9,6 +9,8 @@ interface Operation {
   description: string; auth: string; read_only: boolean; mcp: boolean; mcp_legacy: boolean;
   path_parameters: Record<string, Schema>; query: Schema; body?: Schema | null;
   multipart?: boolean; form?: Schema; file_field?: string; max_file_bytes?: number;
+  /** Query values MCP sends when the caller leaves them out (e.g. view=summary for a large read). */
+  mcp_default_query?: Record<string, string>;
 }
 const segment = z.union([z.string().min(1), z.number().int().positive()]).refine(
   value => !/[\s/?#\\%]/.test(String(value)) && ![".", ".."].includes(String(value)),
@@ -27,9 +29,15 @@ export function registerHeadlessTools(server: McpServer, context: ToolContext): 
     if (Object.keys(operation.path_parameters).length) {
       inputSchema.path = z.object(Object.fromEntries(Object.keys(operation.path_parameters).map(key => [key, segment]))).describe("Resource identifiers from the corresponding list/get operation.");
     }
-    if (Object.keys(operation.query.properties as object).length) {
+    const queryProperties = operation.query.properties as Record<string, Schema>;
+    if (Object.keys(queryProperties).length) {
       // URL query values have a scalar wire representation; accept native values too.
-      inputSchema.query = z.object(Object.fromEntries(Object.keys(operation.query.properties as object).map(key => [key, z.union([z.string(), z.number(), z.boolean()]).optional()]))).optional();
+      inputSchema.query = z.object(Object.fromEntries(Object.entries(queryProperties).map(([key, schema]) => {
+        const value = z.union([z.string(), z.number(), z.boolean()]).optional();
+        const defaulted = operation.mcp_default_query?.[key];
+        const description = [schema.description, defaulted !== undefined ? `Default here: ${defaulted}.` : undefined].filter(Boolean).join(" ");
+        return [key, description ? value.describe(description) : value];
+      }))).optional();
     }
     if (operation.body) inputSchema.body = z.fromJSONSchema(operation.body).describe("JSON request body. Versioned edits require the latest expected_version.");
     if (operation.multipart) {
@@ -42,7 +50,8 @@ export function registerHeadlessTools(server: McpServer, context: ToolContext): 
       handler: async (args, ctx) => {
         const parameters = args.path as Record<string, string | number> | undefined;
         const path = operation.path.replace(/\{([^}]+)\}/g, (_, name: string) => encodeURIComponent(String(parameters?.[name])));
-        const query = args.query as Record<string, string | number> | undefined;
+        const given = args.query as Record<string, string | number> | undefined;
+        const query = operation.mcp_default_query ? { ...operation.mcp_default_query, ...given } : given;
         let form: FormData | undefined;
         if (operation.multipart) {
           form = new FormData();

@@ -167,6 +167,63 @@ describe("tool surface", () => {
   });
 });
 
+describe("setup and after-check guidance", () => {
+  it("says what goes to Bench and what stays local", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    expect(instructions).toContain("What goes to Bench and what stays local");
+    expect(instructions).toContain("secrets, .env files and credentials");
+    expect(instructions).toContain("only when the GitHub App is connected");
+  });
+
+  it("asks the three setup questions in order before spending", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    const q1 = instructions.indexOf("Q1. Which system and calls");
+    const q2 = instructions.indexOf("Q2. Are these the rules");
+    const q3 = instructions.indexOf("Q3. Start the check");
+    expect(q1).toBeGreaterThan(-1);
+    expect(q2).toBeGreaterThan(q1);
+    expect(q3).toBeGreaterThan(q2);
+    expect(instructions).toContain("Start only after the user agrees.");
+  });
+
+  it("exposes the tools the after-check guidance names", async () => {
+    const tools = (await (await connect(new StubApi())).listTools()).tools;
+    const byName = new Map(tools.map((t) => [t.name, t]));
+    for (const name of [
+      "bench_get_run_fixes",
+      "bench_list_system_fixes",
+      "bench_get_automation_level",
+      "bench_get_inbox",
+      "bench_get_notification_settings",
+    ])
+      expect(byName.get(name)?.annotations?.readOnlyHint, name).toBe(true);
+    // Planning again, opening a PR or changing what Bench does are writes.
+    for (const name of [
+      "bench_replan_run_fixes",
+      "bench_open_run_fix_pr",
+      "bench_set_automation_level",
+      "bench_set_notification_settings",
+      "bench_test_notifications",
+    ])
+      expect(byName.get(name)?.annotations?.readOnlyHint, name).not.toBe(true);
+    // Dismissing an inbox row is a web decision, not the agent's.
+    expect(byName.has("bench_dismiss_inbox_item")).toBe(false);
+    // Every tool the instructions name exists.
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    for (const named of new Set(instructions.match(/bench_[a-z_]+/g) ?? []))
+      // bench_fix is a field of a published report, not a tool.
+      if (named !== "bench_scan_repo" && named !== "bench_fix") expect(byName.has(named), named).toBe(true);
+  });
+
+  it("reports the fixes after a check and applies one by number", async () => {
+    const instructions = (await connect(new StubApi())).getInstructions() ?? "";
+    expect(instructions).toContain("call bench_get_run_fixes");
+    expect(instructions).toContain("Draft PR #N is ready");
+    expect(instructions).toContain("apply Bench change N");
+    expect(instructions).toContain("Never apply a fix marked left_out");
+  });
+});
+
 describe("authentication", () => {
   it("sends the API key as a bearer token on every call", async () => {
     api.on("GET", "/api/auth/me", { email: "user@example.com" });
@@ -209,7 +266,7 @@ describe("request shapes", () => {
     });
 
     expect(api.calls[0]?.url).toBe(
-      "/api/repos/trybench/bench-api/baseline/latest?branch=dev&call_site_id=agents%2Fsupport.py%3A120",
+      "/api/repos/trybench/bench-api/baseline/latest?branch=dev&call_site_id=agents%2Fsupport.py%3A120&view=summary",
     );
   });
 
@@ -615,8 +672,14 @@ describe("system context tools", () => {
     const result = await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,offset:5}});
     expect(result.isError).toBeFalsy();
     expect(api.calls[0]?.url).toContain("offset=5");
+    expect(api.calls[0]?.url).toContain("view=summary");
     await client.callTool({name:"bench_check_production_span",arguments:{trace_id:1,span_id:2,component_id:9,evidence_scope:"trace"}});
     expect(JSON.parse(api.calls[1]?.body ?? "{}")).toEqual({component_id:9,evidence_scope:"trace",provider:"rubric",share_with_typesafe:false});
+    await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,report_id:4,case_id:"TC-G0001"}});
+    expect(api.calls[2]?.url).toBe("/api/ai-systems/9/runtime-evaluations?report_id=4&case_id=TC-G0001");
+    const half = await client.callTool({name:"bench_get_runtime_evaluations",arguments:{ai_system_id:9,report_id:4}});
+    expect(half.isError).toBe(true);
+    expect(api.calls).toHaveLength(3);
   });
   it("starts an explicitly approved whole system without expanding a prompt selection", async () => {
     api.on("POST", "/api/evaluation-runs/system", { runs: [{id: 81}] }, 202);
@@ -702,7 +765,20 @@ describe("system context tools", () => {
     const result = await client.callTool({ name: "bench_get_fix_brief", arguments: { run_id: 42 } });
     expect(result.isError).not.toBe(true);
     expect(api.calls).toHaveLength(1);
-    expect(api.calls[0]?.url).toBe("/api/evaluation-runs/42/fix-brief");
+    expect(api.calls[0]?.url).toBe("/api/evaluation-runs/42/fix-brief?view=summary");
+  });
+  it("reads a run's evidence as a summary by default and a section page on request", async () => {
+    api.on("GET", "/api/evaluation-runs/42/artifacts", { view: "summary" });
+    const client = await connect(api);
+    await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42 } });
+    await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42, section: "optimize", path: "combos_tested", offset: 10, limit: 5 } });
+    expect(api.calls.map(call => call.url)).toEqual([
+      "/api/evaluation-runs/42/artifacts?view=summary",
+      "/api/evaluation-runs/42/artifacts?section=optimize&path=combos_tested&offset=10&limit=5",
+    ]);
+    const bad = await client.callTool({ name: "bench_get_evaluation_artifacts", arguments: { run_id: 42, path: "combos_tested" } });
+    expect(bad.isError).toBe(true);
+    expect(api.calls).toHaveLength(2);
   });
 });
 
@@ -767,5 +843,18 @@ describe("GitHub scanning hidden (the default)", () => {
     expect(names).toContain("bench_scan_repo");
     expect(names).toContain("bench_get_repository_refresh");
     expect(client.getInstructions()).toContain("1. bench_scan_repo");
+  });
+});
+
+describe("tool result text", () => {
+  it("keeps a large result compact so indentation does not stretch it past one tool call", async () => {
+    const { resultText, PRETTY_LIMIT } = await import("../src/tools/register.js");
+    const small = { a: [1, 2] };
+    expect(resultText(small)).toBe(JSON.stringify(small, null, 2));
+    const rows = Array.from({ length: 400 }, (_, i) => ({ id: `TC-${i}`, nested: { passed: i % 2 === 0, score: 0.5 } }));
+    const big = { rows };
+    expect(JSON.stringify(big, null, 2).length).toBeGreaterThan(PRETTY_LIMIT);
+    expect(resultText(big)).toBe(JSON.stringify(big));
+    expect(resultText(undefined)).toBe("null");
   });
 });
