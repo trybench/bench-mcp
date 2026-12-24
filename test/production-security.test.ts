@@ -114,4 +114,29 @@ describe("production security", () => {
       expect(sent).toHaveLength(2);
     } finally { await client.close(); await server.close(); }
   });
+
+  it("suggests the guard after SDK setup only with the user's go-ahead", async () => {
+    const { client, server } = await connect();
+    try {
+      const instructions = client.getInstructions() ?? "";
+      const sdk = instructions.indexOf("install the Bench SDK");
+      const guard = instructions.indexOf("suggest the runtime guard");
+      expect(sdk).toBeGreaterThan(-1);
+      expect(guard).toBeGreaterThan(sdk);
+      expect(instructions).toContain("add them only after the user says yes");
+      expect(instructions).toContain("from bench_sdk import Guard");
+      expect(instructions).toContain('import { Guard } from "@benchai/sdk"');
+    } finally { await client.close(); await server.close(); }
+  });
+
+  it("mentions production findings after a check only when critical or high ones are open", async () => {
+    const { client, server } = await connect();
+    try {
+      const instructions = client.getInstructions() ?? "";
+      const afterCheck = instructions.slice(instructions.indexOf("After a check completes"));
+      expect(afterCheck).toContain("bench_get_production_security");
+      expect(afterCheck).toContain("only when summary.critical or summary.high is above zero");
+      expect(afterCheck).toContain("otherwise say nothing about production");
+    } finally { await client.close(); await server.close(); }
+  });
 });

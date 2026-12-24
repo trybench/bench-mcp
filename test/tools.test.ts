@@ -215,8 +215,9 @@ describe("setup and after-check guidance", () => {
     // Every tool the instructions name exists.
     const instructions = (await connect(new StubApi())).getInstructions() ?? "";
     for (const named of new Set(instructions.match(/bench_[a-z_]+/g) ?? []))
-      // bench_fix is a field of a published report, not a tool.
-      if (named !== "bench_scan_repo" && named !== "bench_fix") expect(byName.has(named), named).toBe(true);
+      // bench_fix is a field of a published report, not a tool; bench_sdk is
+      // the Python package in the guard snippet.
+      if (named !== "bench_scan_repo" && named !== "bench_fix" && named !== "bench_sdk") expect(byName.has(named), named).toBe(true);
   });
 
   it("reports the fixes after a check and applies one by number", async () => {
