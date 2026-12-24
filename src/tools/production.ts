@@ -7,7 +7,7 @@ export function registerProductionTools(server: McpServer, context: ToolContext)
   registerTool(server, context, {
     name: "bench_get_runtime_evaluations", title: "Read whole-application runtime results", readOnly: true,
     inputSchema: { ai_system_id: z.number().int().positive(), offset: z.number().int().min(0).max(10000).default(0) },
-    description: "No evaluation credits consumed. First publish an SDK runtime report for this system. Read client-reported application executions, recorded trajectories, deterministic checks and tool/harness findings. These are not independently hosted validation or proof of production repair. Use failed case evidence to prepare a coding-agent brief; never modify the expected outcomes to make a fix pass.",
+    description: "No evaluation credits consumed. First publish an SDK runtime report for this system. Read client-reported application executions, recorded trajectories, deterministic checks and tool/harness findings. These are not independently hosted validation or proof of production repair. Quote each report's score_coverage.label, not the bare score: the SDK grades its own checks, and Bench's rules count only where bench_rules.measured is true. When cost_basis.measured is false, any cost is an estimate (cost_basis.note). Use failed case evidence to prepare a coding-agent brief; never modify the expected outcomes to make a fix pass.",
     handler: async (args, ctx) => ctx.client.request(`/api/ai-systems/${args.ai_system_id as number}/runtime-evaluations`, { query: { offset: args.offset as number } }),
   });
   registerTool(server, context, {
