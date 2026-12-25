@@ -15,7 +15,7 @@ function sample(schema: any): any {
   if (schema.enum) return schema.enum[0];
   if (schema.type === 'object') return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key,schema]) => [key,sample(schema)]));
   if (schema.type === 'array') return [];
-  if (schema.type === 'integer' || schema.type === 'number') return 1;
+  if (schema.type === 'integer' || schema.type === 'number') return Math.max(1, schema.minimum ?? 1);
   if (schema.type === 'boolean') return true;
   if (schema.type === 'string') return 'fixture';
   return {};

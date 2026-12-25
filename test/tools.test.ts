@@ -747,12 +747,21 @@ describe("system context tools", () => {
     expect(result.structuredContent).toMatchObject({error:{code:"free_plan_one_call",retryable:false}});
     expect(api.calls).toHaveLength(1);
   });
-  it("tells agents the Free one-call rule in the system bench description", async () => {
+  it("tells agents a system check uses one credit per call on every plan", async () => {
     const client = await connect(api);
     const {tools} = await client.listTools();
     const description = tools.find(t => t.name === "bench_start_system_evaluation")?.description ?? "";
-    expect(description).toContain("free_plan_one_call");
-    expect(description).not.toContain("Free includes one complete system bench");
+    expect(description).toContain("one credit");
+    expect(description).toContain("credit_budget_reached");
+    expect(description).not.toContain("free_plan_one_call");
+  });
+  it("offers the credit tools: read credits, buy a pack, set a budget", async () => {
+    const client = await connect(api);
+    const {tools} = await client.listTools();
+    const names = tools.map(t => t.name);
+    for (const name of ["bench_get_credits", "bench_create_credits_checkout", "bench_set_credit_budget"]) expect(names).toContain(name);
+    expect(tools.find(t => t.name === "bench_get_credits")?.annotations?.readOnlyHint).toBe(true);
+    expect(tools.find(t => t.name === "bench_create_credits_checkout")?.annotations?.readOnlyHint).not.toBe(true);
   });
   it("marks payment and destructive tools as writes requiring user authorization", async () => {
     const client = await connect(api);
