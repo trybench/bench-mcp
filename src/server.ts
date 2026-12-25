@@ -49,7 +49,7 @@ export function createServer(opts: CreateServerOptions): McpServer {
     {
       name: "bench-mcp",
       title: "Bench",
-      version: "0.2.2",
+      version: "0.3.0",
       websiteUrl: "https://usebench.ai",
       icons: iconsFor(opts.publicOrigin),
     },
