@@ -35,6 +35,7 @@ describe('headless operations', () => {
         current=op;actual=undefined;
         const args:Record<string,unknown>={};
         if(Object.keys(op.path_parameters).length)args.path=Object.fromEntries(Object.keys(op.path_parameters).map(key=>[key,'42']));
+        if(op.query.required)args.query=Object.fromEntries(op.query.required.map((key:string)=>[key,'fixture']));
         if(op.body)args.body=sample(op.body);
         if(op.multipart){args.form={};args.files=[{name:'test.csv',content:'input,expected\nhello,world'}];}
         const result=await client.callTool({name:`bench_${op.id}`,arguments:args});
@@ -46,6 +47,21 @@ describe('headless operations', () => {
         if(op.body)expect(JSON.parse(actual!.init!.body as string)).toEqual(args.body);
       }
     } finally {await client.close();await server.close();}
+  });
+  it('declares the query values the API cannot do without, and refuses a call that leaves them out',async()=>{
+    let calls=0;
+    const {client,server}=await connect(async()=>{calls++;return new Response('{}',{headers:{'Content-Type':'application/json'}});});
+    try{
+      const {tools}=await client.listTools();
+      const schema=(name:string)=>tools.find(tool=>tool.name===name)!.inputSchema as any;
+      expect(schema('bench_list_traces').required).toContain('query');
+      expect(schema('bench_list_traces').properties.query.required.sort()).toEqual(['branch','repo_full_name']);
+      expect(schema('bench_list_golden_cases').properties.query.required.sort()).toEqual(['branch','call_site_id']);
+      expect(schema('bench_list_operations').required??[]).not.toContain('query');
+      const missing=await client.callTool({name:'bench_list_traces',arguments:{}});
+      expect(missing.isError).toBe(true);
+      expect(calls).toBe(0);
+    }finally{await client.close();await server.close();}
   });
   it('sends a large read\'s compact view unless the caller asks for another',async()=>{
     const urls:URL[]=[];

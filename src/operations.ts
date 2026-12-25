@@ -26,7 +26,7 @@ export const operationCatalog = {
     },
     {
       "auth": "public",
-      "description": "List the operations of Bench's HTTP and SDK contract. view=summary lists each in one line (id, method, path, read_only, first sentence); id=<operation id> returns one operation with its inputs in full; q=<word> keeps operations whose id, path or description contains it. Without parameters the whole catalog (about 120,000 characters). Does not start an evaluation.",
+      "description": "List the operations of Bench's HTTP and SDK contract. view=summary lists each in one line (id, method, path, read_only, first sentence); id=\u003coperation id\u003e returns one operation with its inputs in full; q=\u003cword\u003e keeps operations whose id, path or description contains it. Without parameters the whole catalog (about 120,000 characters). Does not start an evaluation.",
       "id": "list_operations",
       "mcp": true,
       "mcp_default_query": {
@@ -639,6 +639,9 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch"
+        ],
         "type": "object"
       },
       "read_only": false
@@ -669,6 +672,9 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -783,6 +789,9 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch"
+        ],
         "type": "object"
       },
       "read_only": false
@@ -885,6 +894,9 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch"
+        ],
         "type": "object"
       },
       "read_only": false
@@ -915,6 +927,9 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -963,6 +978,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "call_site_id"
+        ],
         "type": "object"
       },
       "read_only": false,
@@ -997,6 +1016,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "call_site_id"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -1088,6 +1111,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "call_site_id"
+        ],
         "type": "object"
       },
       "read_only": false,
@@ -1204,6 +1231,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "call_site_id"
+        ],
         "type": "object"
       },
       "read_only": false,
@@ -1321,6 +1352,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "call_site_id"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -1608,7 +1643,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Get one run's saved evidence: source, benchmark (rubric and test cases), baseline, optimize, recommendation and activity. view=summary is a compact answer; section=<stage> reads one stage, with path=<dotted path> to go deeper and offset/limit to page a list. Without parameters the whole record, which can be megabytes. Does not start an evaluation.",
+      "description": "Get one run's saved evidence: source, benchmark (rubric and test cases), baseline, optimize, recommendation and activity. view=summary is a compact answer; section=\u003cstage\u003e reads one stage, with path=\u003cdotted path\u003e to go deeper and offset/limit to page a list. Without parameters the whole record, which can be megabytes. Does not start an evaluation.",
       "id": "get_evaluation_artifacts",
       "mcp": true,
       "mcp_legacy": true,
@@ -3948,7 +3983,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "key": {
-                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function, counted from 0>. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: <file>::<variable>#0 (or <Class.attribute>#0), with key_source agent; an agent held in a local variable inside a function is keyed by that function. A second kind of request the same agent sends (a summarizer, a retry with another format) takes the next ordinal, #1.",
+                  "description": "Code-derived identity: \u003crepo-relative file\u003e::\u003cqualified function\u003e#\u003cordinal of the model call in that function, counted from 0\u003e. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: \u003cfile\u003e::\u003cvariable\u003e#0 (or \u003cClass.attribute\u003e#0), with key_source agent; an agent held in a local variable inside a function is keyed by that function. A second kind of request the same agent sends (a summarizer, a retry with another format) takes the next ordinal, #1.",
                   "type": "string"
                 },
                 "key_source": {
@@ -3986,7 +4021,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "output_format": {
-                  "description": "How the call asks the provider for its reply, exactly as sent. Omit for plain text. One of: {type: \"json_schema\", name, strict, schema: <the JSON schema sent, e.g. response_format.json_schema or the Responses API text.format>}; {type: \"json_object\"} (JSON mode without a schema); {type: \"tool_use\", tool: \"<name>\"} when the reply comes back as the arguments of a tool the model is forced to call, or {type: \"tool_use\", tools: [\"<name>\", ...]} when the model picks one of several output tools (list them in the configuration's tools with side_effect output). Bench replays this format, so give the schema the code really sends (a pydantic model's model_json_schema(), a zod schema's JSON form).",
+                  "description": "How the call asks the provider for its reply, exactly as sent. Omit for plain text. One of: {type: \"json_schema\", name, strict, schema: \u003cthe JSON schema sent, e.g. response_format.json_schema or the Responses API text.format\u003e}; {type: \"json_object\"} (JSON mode without a schema); {type: \"tool_use\", tool: \"\u003cname\u003e\"} when the reply comes back as the arguments of a tool the model is forced to call, or {type: \"tool_use\", tools: [\"\u003cname\u003e\", ...]} when the model picks one of several output tools (list them in the configuration's tools with side_effect output). Bench replays this format, so give the schema the code really sends (a pydantic model's model_json_schema(), a zod schema's JSON form).",
                   "type": "object"
                 },
                 "scope": {
@@ -4059,11 +4094,11 @@ export const operationCatalog = {
                         "description": "With format summary: the message the framework writes in place of the earlier conversation, copied from a captured request.",
                         "properties": {
                           "close": {
-                            "description": "Marker line after the lines, e.g. </CONVERSATION HISTORY>",
+                            "description": "Marker line after the lines, e.g. \u003c/CONVERSATION HISTORY\u003e",
                             "type": "string"
                           },
                           "open": {
-                            "description": "Marker line before the lines, e.g. <CONVERSATION HISTORY>",
+                            "description": "Marker line before the lines, e.g. \u003cCONVERSATION HISTORY\u003e",
                             "type": "string"
                           },
                           "preamble": {
@@ -4506,7 +4541,7 @@ export const operationCatalog = {
         ],
         "type": "object"
       },
-      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-<hash>, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a paid plan and a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
+      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-\u003chash\u003e, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a paid plan and a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
       "id": "open_fix_pr",
       "mcp": true,
       "mcp_legacy": false,
@@ -5234,6 +5269,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "repo_full_name"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -5257,6 +5296,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "repo_full_name"
+        ],
         "type": "object"
       },
       "read_only": true
@@ -5299,6 +5342,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "repo_full_name"
+        ],
         "type": "object"
       },
       "read_only": false
@@ -5423,6 +5470,10 @@ export const operationCatalog = {
             "type": "string"
           }
         },
+        "required": [
+          "branch",
+          "repo_full_name"
+        ],
         "type": "object"
       },
       "read_only": true
