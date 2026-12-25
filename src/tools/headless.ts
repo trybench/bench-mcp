@@ -32,12 +32,15 @@ export function registerHeadlessTools(server: McpServer, context: ToolContext): 
     const queryProperties = operation.query.properties as Record<string, Schema>;
     if (Object.keys(queryProperties).length) {
       // URL query values have a scalar wire representation; accept native values too.
-      inputSchema.query = z.object(Object.fromEntries(Object.entries(queryProperties).map(([key, schema]) => {
-        const value = z.union([z.string(), z.number(), z.boolean()]).optional();
+      const required = new Set((operation.query.required as string[] | undefined) ?? []);
+      const query = z.object(Object.fromEntries(Object.entries(queryProperties).map(([key, schema]) => {
+        const value = z.union([z.string(), z.number(), z.boolean()]);
         const defaulted = operation.mcp_default_query?.[key];
         const description = [schema.description, defaulted !== undefined ? `Default here: ${defaulted}.` : undefined].filter(Boolean).join(" ");
-        return [key, description ? value.describe(description) : value];
-      }))).optional();
+        const described = description ? value.describe(description) : value;
+        return [key, required.has(key) && defaulted === undefined ? described : described.optional()];
+      })));
+      inputSchema.query = query.safeParse({}).success ? query.optional() : query;
     }
     if (operation.body) inputSchema.body = z.fromJSONSchema(operation.body).describe("JSON request body. Versioned edits require the latest expected_version.");
     if (operation.multipart) {
