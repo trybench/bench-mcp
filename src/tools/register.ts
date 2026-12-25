@@ -16,10 +16,10 @@ export interface ToolContext {
  * Registers one tool, wrapping the handler so a bench-api failure becomes
  * a tool error the model can read rather than an unhandled rejection.
  *
- * Results are returned as pretty-printed JSON text. The pipeline's
- * artifacts (rubrics, scored cases, candidate comparisons) are deeply
- * nested and there is no useful lossy summary of them — the caller is a
- * model that can read the structure directly.
+ * Results are returned as JSON text, pretty-printed unless that alone would
+ * make a large result too long (see resultText). The large reads ask
+ * bench-api for its compact views (view=summary, section and path), which
+ * keep the structure and say how to read the rest.
  */
 export function registerTool(
   server: McpServer,
@@ -53,7 +53,7 @@ export function registerTool(
       try {
         const result = await definition.handler(args, context);
         return {
-          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+          content: [{ type: "text", text: resultText(result) }],
         };
       } catch (error) {
         return {
@@ -78,4 +78,17 @@ function describeError(error: unknown): string {
       : error.message;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Pretty-printed JSON, unless indentation alone would push a large result
+ * past what an agent reads in one tool call: bench-api's compact views stay
+ * under about 36,000 characters, which indentation can stretch to 53,000.
+ */
+export const PRETTY_LIMIT = 30_000;
+
+export function resultText(result: unknown): string {
+  const pretty = JSON.stringify(result, null, 2);
+  if (pretty === undefined || pretty.length <= PRETTY_LIMIT) return pretty ?? "null";
+  return JSON.stringify(result);
 }

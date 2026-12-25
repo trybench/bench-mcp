@@ -15,7 +15,7 @@ function sample(schema: any): any {
   if (schema.enum) return schema.enum[0];
   if (schema.type === 'object') return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key,schema]) => [key,sample(schema)]));
   if (schema.type === 'array') return [];
-  if (schema.type === 'integer' || schema.type === 'number') return 1;
+  if (schema.type === 'integer' || schema.type === 'number') return Math.max(1, schema.minimum ?? 1);
   if (schema.type === 'boolean') return true;
   if (schema.type === 'string') return 'fixture';
   return {};
@@ -46,6 +46,22 @@ describe('headless operations', () => {
         if(op.body)expect(JSON.parse(actual!.init!.body as string)).toEqual(args.body);
       }
     } finally {await client.close();await server.close();}
+  });
+  it('sends a large read\'s compact view unless the caller asks for another',async()=>{
+    const urls:URL[]=[];
+    const {client,server}=await connect(async(input)=>{urls.push(new URL(String(input)));return new Response('{}',{headers:{'Content-Type':'application/json'}});});
+    try{
+      await client.callTool({name:'bench_list_operations',arguments:{}});
+      await client.callTool({name:'bench_list_operations',arguments:{query:{id:'publish_runtime_evaluation',view:'full'}}});
+      expect(urls[0]!.searchParams.get('view')).toBe('summary');
+      expect(urls[1]!.searchParams.get('view')).toBe('full');
+      expect(urls[1]!.searchParams.get('id')).toBe('publish_runtime_evaluation');
+      const {tools}=await client.listTools();
+      const list=tools.find(tool=>tool.name==='bench_list_operations');
+      expect(JSON.stringify(list!.inputSchema)).toContain('Default here: summary.');
+      const publish=tools.find(tool=>tool.name==='bench_publish_runtime_evaluation');
+      expect(JSON.stringify(publish!.inputSchema)).toContain('bench_fix');
+    }finally{await client.close();await server.close();}
   });
   it('accepts any extra key inside a registered tool, including output_schema, and forwards it unchanged',async()=>{
     // The catalog types a tool as {type: object}; bench-api alone decides whether an output_schema is usable

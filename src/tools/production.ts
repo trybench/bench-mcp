@@ -6,9 +6,20 @@ import { registerTool, type ToolContext } from "./register.js";
 export function registerProductionTools(server: McpServer, context: ToolContext): void {
   registerTool(server, context, {
     name: "bench_get_runtime_evaluations", title: "Read whole-application runtime results", readOnly: true,
-    inputSchema: { ai_system_id: z.number().int().positive(), offset: z.number().int().min(0).max(10000).default(0) },
-    description: "No evaluation credits consumed. First publish an SDK runtime report for this system. Read client-reported application executions, recorded trajectories, deterministic checks and tool/harness findings. These are not independently hosted validation or proof of production repair. Use failed case evidence to prepare a coding-agent brief; never modify the expected outcomes to make a fix pass.",
-    handler: async (args, ctx) => ctx.client.request(`/api/ai-systems/${args.ai_system_id as number}/runtime-evaluations`, { query: { offset: args.offset as number } }),
+    inputSchema: {
+      ai_system_id: z.number().int().positive(), offset: z.number().int().min(0).max(10000).default(0),
+      report_id: z.number().int().positive().optional().describe("With case_id: read one report's case in full, spans included."),
+      case_id: z.string().min(1).max(200).optional().describe("With report_id: the case to read in full (ids from the summary)."),
+    },
+    description: "No evaluation credits consumed. First publish an SDK runtime report for this system. Read client-reported application executions, recorded trajectories, deterministic checks and tool/harness findings. These are not independently hosted validation or proof of production repair. Quote each report's score_coverage.label, not the bare score: the SDK grades its own checks, and Bench's rules count only where bench_rules.measured is true. When cost_basis.measured is false, any cost is an estimate (cost_basis.note). Each case comes without its spans; read one case in full with report_id and case_id. Use failed case evidence to prepare a coding-agent brief; never modify the expected outcomes to make a fix pass.",
+    handler: async (args, ctx) => {
+      if ((args.report_id === undefined) !== (args.case_id === undefined)) throw new Error("Pass report_id and case_id together.");
+      const query = args.report_id !== undefined
+        ? { report_id: args.report_id as number, case_id: args.case_id as string }
+        // Each case's spans make five reports over 100,000 characters; the summary keeps the verdicts.
+        : { offset: args.offset as number, view: "summary" };
+      return ctx.client.request(`/api/ai-systems/${args.ai_system_id as number}/runtime-evaluations`, { query });
+    },
   });
   registerTool(server, context, {
     name: "bench_list_production_traces", title: "List recent production traces", readOnly: true,
