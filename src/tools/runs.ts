@@ -48,7 +48,7 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
     name: "bench_get_evaluation",
     title: "Get one evaluation run",
     description:
-      "Return one run\'s status, stage and scores. Poll queued or running runs. While a run is working, estimate.text says how long it still takes (for example \"about 20 min left\"), its security tests and fixes included; it is absent when Bench has too few checks to tell. Pass it on in those words, not as a promise. Terminal statuses are \"completed\", \"failed\" and \"canceled\". Only legacy runs may report awaiting_review.",
+      "Return one run\'s status, stage and scores. Poll queued or running runs. While a run is working, estimate.text says how long it still takes (for example \"20 min left\"), its security tests and fixes included; it is absent when Bench has too few checks to tell. Pass it on in those words, not as a promise. Terminal statuses are \"completed\", \"failed\" and \"canceled\". Only legacy runs may report awaiting_review.",
     inputSchema: runIdInput,
     readOnly: true,
     handler: async (args, ctx) => ctx.client.request(`/api/evaluation-runs/${args.run_id as number}`),
