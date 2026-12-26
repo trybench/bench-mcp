@@ -404,6 +404,9 @@ export const operationCatalog = {
       "body": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "type": "string"
+          },
           "installation_id": {
             "type": "integer"
           },
@@ -429,7 +432,7 @@ export const operationCatalog = {
     },
     {
       "auth": "account",
-      "description": "Start GitHub repository authorization. Set headless=true to return to the coding agent after the user approves access on GitHub. Keep the returned state and poll finish_github_connection. GitHub installation approval is required; no Bench onboarding is needed.",
+      "description": "Start GitHub repository authorization. Set headless=true to return to the coding agent after the user approves access on GitHub. Keep the returned state and poll finish_github_connection. GitHub installation approval is required; no Bench onboarding is needed. Call it again to add another organization or GitHub account.",
       "id": "connect_github",
       "mcp": true,
       "mcp_legacy": true,
@@ -440,6 +443,9 @@ export const operationCatalog = {
         "additionalProperties": false,
         "properties": {
           "headless": {
+            "type": "string"
+          },
+          "switch_account": {
             "type": "string"
           }
         },
@@ -452,6 +458,9 @@ export const operationCatalog = {
       "body": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "type": "string"
+          },
           "installation_id": {
             "type": "integer"
           },
@@ -461,7 +470,7 @@ export const operationCatalog = {
         },
         "type": "object"
       },
-      "description": "Complete a manual GitHub callback using the original account-bound state and installation_id. Prefer connect_github with headless=true and finish_github_connection. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
+      "description": "Complete a manual GitHub callback using the original account-bound state. With installation_id it returns GitHub's sign-in URL; with the code GitHub returns there, it connects the account. Prefer connect_github with headless=true and finish_github_connection. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
       "id": "complete_github_callback",
       "mcp": true,
       "mcp_legacy": false,
@@ -486,7 +495,7 @@ export const operationCatalog = {
         },
         "type": "object"
       },
-      "description": "Finish the connection started with connect_github(headless=true). Pass its state. A pending response means wait the returned poll_interval before calling again. On success, list_repos and choose a branch. This binds the installation to the signed-in user. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
+      "description": "Finish the connection started with connect_github(headless=true). Pass its state. A pending response means wait the returned poll_interval before calling again. It adds the account or organization to the ones already connected, after GitHub confirms the person has access to it. On success, list_repos and choose a branch. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
       "id": "finish_github_connection",
       "mcp": true,
       "mcp_legacy": false,
@@ -502,7 +511,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Connection status. Does not start an evaluation.",
+      "description": "Show every GitHub account and organization connected to Bench. Does not start an evaluation.",
       "id": "connection_status",
       "mcp": true,
       "mcp_legacy": true,
@@ -538,8 +547,29 @@ export const operationCatalog = {
       "read_only": false
     },
     {
+      "auth": "account",
+      "description": "Disconnect one GitHub account or organization from Bench, by the installation id from connection_status. Automatic pull requests and checks in its repositories stop; other connections and past results stay. Confirm with the user first. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
+      "id": "disconnect_github",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "DELETE",
+      "path": "/api/github/installations/{installationID}",
+      "path_parameters": {
+        "installationID": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
       "auth": "credential",
-      "description": "List repos. Does not start an evaluation.",
+      "description": "List the repositories Bench can reach, across every connected GitHub account. Does not start an evaluation.",
       "id": "list_repos",
       "mcp": true,
       "mcp_legacy": true,
@@ -548,11 +578,7 @@ export const operationCatalog = {
       "path_parameters": {},
       "query": {
         "additionalProperties": false,
-        "properties": {
-          "all_accounts": {
-            "type": "string"
-          }
-        },
+        "properties": {},
         "type": "object"
       },
       "read_only": true

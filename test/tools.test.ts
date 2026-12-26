@@ -509,10 +509,6 @@ describe("connecting GitHub", () => {
 })
 
 describe("switching GitHub account", () => {
-  // Someone with a personal account and an organization has two
-  // installations, and only the active one is visible to scans. Without
-  // this, a repo that exists and is granted simply never appears, with no
-  // way to fix it from the editor.
   it("activates a different installation", async () => {
     api.on("POST", "/api/github/installations/987/activate", { status: "connected" });
     const client = await connect(api);

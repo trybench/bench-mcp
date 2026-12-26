@@ -265,7 +265,9 @@ export class BenchClient {
       case "source_authorization_required":
         return `${message}. Read bench_get_processing_notice, obtain user authorization, then call bench_acknowledge_processing for this source.`;
       case "installation_not_found":
-        return `${message}. Connect a GitHub account in Bench first, or use bench_upload_prompts instead.`;
+        return `${message.replace(/\.$/, "")}. Connect the account that owns the repository with bench_connect_github first.`;
+      case "repository_not_selected":
+        return `${message} The user chooses the repositories on GitHub: give them that account's manage_url from bench_connection_status.`;
       case "scan_not_found":
         return this.githubScanning
           ? `${message}. Call bench_scan_repo for this repo and branch first.`
