@@ -195,6 +195,19 @@ describe("setup and after-check guidance", () => {
     expect(instructions).toContain("Start only after the user agrees.");
   });
 
+  it("keeps what a new setup must not miss inside the first 4,000 characters", async () => {
+    // Claude Code cuts server instructions there, so later text may never be read.
+    const seen = ((await connect(new StubApi())).getInstructions() ?? "").slice(0, 4000);
+    for (const part of [
+      "What goes to Bench and what stays local",
+      "Q1.", "Q2.", "Q3. Connect the app", "Q4. Connect GitHub", "Q5. Start the check",
+      "Start only after the user agrees.",
+      "Draft PR #N is ready",
+      "otherwise say nothing about production",
+    ])
+      expect(seen, part).toContain(part);
+  });
+
   it("connects the app with consent, a production label and an explicit content choice", async () => {
     const client = await connect(new StubApi());
     const instructions = client.getInstructions() ?? "";
