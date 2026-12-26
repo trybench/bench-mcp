@@ -179,15 +179,39 @@ describe("setup and after-check guidance", () => {
     expect(instructions).toContain("only when the GitHub App is connected");
   });
 
-  it("asks the three setup questions in order before spending", async () => {
+  it("asks the five setup questions in order, with the check last", async () => {
     const instructions = (await connect(new StubApi())).getInstructions() ?? "";
     const q1 = instructions.indexOf("Q1. Which system and calls");
     const q2 = instructions.indexOf("Q2. Are these the rules");
-    const q3 = instructions.indexOf("Q3. Start the check");
+    const q3 = instructions.indexOf("Q3. Connect the app");
+    const q4 = instructions.indexOf("Q4. Connect GitHub");
+    const q5 = instructions.indexOf("Q5. Start the check");
     expect(q1).toBeGreaterThan(-1);
     expect(q2).toBeGreaterThan(q1);
     expect(q3).toBeGreaterThan(q2);
+    expect(q4).toBeGreaterThan(q3);
+    expect(q5).toBeGreaterThan(q4);
+    expect(instructions).toContain("The user can skip Q3 and Q4");
     expect(instructions).toContain("Start only after the user agrees.");
+  });
+
+  it("connects the app with consent, a production label and an explicit content choice", async () => {
+    const client = await connect(new StubApi());
+    const instructions = client.getInstructions() ?? "";
+    expect(instructions).toContain("write it to the app only after a yes");
+    // Bench only starts automatic fixes for events labeled production.
+    expect(instructions).toContain('environment "production"');
+    expect(instructions).toContain("content capture, off by default");
+    const prompt = await client.getPrompt({ name: "bench-connect-app" });
+    const text = JSON.stringify(prompt.messages);
+    for (const part of ["BENCH_ENVIRONMENT", "evaluate_system", "monitor", "bench.component_id", "never print or commit"])
+      expect(text, part).toContain(part);
+    const resource = await client.readResource({ uri: "bench://playbooks/connect-app" });
+    expect(JSON.stringify(resource.contents)).toContain("Label production");
+    // The playbook may only name tools this server has.
+    const tools = new Set((await client.listTools()).tools.map((t) => t.name));
+    for (const named of new Set(text.match(/bench_[a-z_]+/g) ?? []))
+      if (named !== "bench_sdk") expect(tools.has(named), named).toBe(true);
   });
 
   it("exposes the tools the after-check guidance names", async () => {

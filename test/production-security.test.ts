@@ -115,17 +115,20 @@ describe("production security", () => {
     } finally { await client.close(); await server.close(); }
   });
 
-  it("suggests the guard after SDK setup only with the user's go-ahead", async () => {
+  it("offers the guard with the SDK, in monitor mode and only with the user's go-ahead", async () => {
     const { client, server } = await connect();
     try {
       const instructions = client.getInstructions() ?? "";
-      const sdk = instructions.indexOf("install the Bench SDK");
-      const guard = instructions.indexOf("suggest the runtime guard");
-      expect(sdk).toBeGreaterThan(-1);
-      expect(guard).toBeGreaterThan(sdk);
-      expect(instructions).toContain("add them only after the user says yes");
-      expect(instructions).toContain("from bench_sdk import Guard");
-      expect(instructions).toContain('import { Guard } from "@benchai/sdk"');
+      const step = instructions.split("\n").find((line) => line.startsWith("Q3. Connect the app")) ?? "";
+      expect(step.indexOf("the Bench SDK")).toBeGreaterThan(-1);
+      expect(step.indexOf("the runtime guard in monitor mode")).toBeGreaterThan(step.indexOf("the Bench SDK"));
+      expect(step).toContain("only after a yes");
+      expect(instructions).toContain("bench-connect-app");
+      const playbook = (await client.getPrompt({ name: "bench-connect-app" })).messages[0]?.content;
+      const text = playbook?.type === "text" ? playbook.text : "";
+      expect(text).toContain("from bench_sdk import Guard");
+      expect(text).toContain('import { Guard } from "@benchai/sdk"');
+      expect(text).toContain("Move to redact or block only when the user asks");
     } finally { await client.close(); await server.close(); }
   });
 
