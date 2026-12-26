@@ -1612,6 +1612,26 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
+      "description": "How long a check of the given number of calls usually takes, measured from recent checks. Null without enough checks to go by. Does not start an evaluation.",
+      "id": "estimate_evaluation",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/evaluation-runs/estimate",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "calls": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
       "body": {
         "additionalProperties": false,
         "properties": {
@@ -1868,7 +1888,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: the user's own app, run with the Bench SDK with and without the fix, got better and nothing got worse; in_app holds that comparison once an SDK report was published with bench_fix; simulation_only: re-run in Bench's simulation; not_proven; make_it_yourself: no file edit Bench can write; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
+      "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: the user's own app, run with the Bench SDK with and without the fix, got better and nothing got worse; in_app holds that comparison once an SDK report was published with bench_fix; simulation_only: re-run in Bench's simulation and nothing got worse; not_proven: ready to review; make_it_yourself: Bench found no safe edit, or GitHub is not connected; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
       "id": "get_run_fixes",
       "mcp": true,
       "mcp_legacy": false,
