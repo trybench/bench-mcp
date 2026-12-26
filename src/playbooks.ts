@@ -89,6 +89,56 @@ One JSON object:
  "open_questions": ["Is partial refund of shipping allowed? No code path found."]}
 `;
 
+export const CONNECT_APP_PROMPT = "bench-connect-app";
+export const CONNECT_APP_URI = "bench://playbooks/connect-app";
+
+export const CONNECT_APP_PLAYBOOK = `# Connect the app to Bench
+
+Question 3 of the setup. It gives Bench two things a check of registered prompts cannot: tests that run the user's real app, and events from production, so problems found later lead to a fix. It changes the user's code, so show the diff and write it only after a yes. Each part can be skipped on its own.
+
+## 1. Install the SDK and trace the entry point
+
+- TypeScript/JavaScript: npm install @benchai/sdk. Python: python -m pip install trybench-sdk. Go: go get github.com/trybench/bench-sdk/go@latest. Rust: cargo add trybench-sdk. Keep a compatible version that is already installed, and read the installed package's README for its exact API.
+- If the framework already emits OpenTelemetry GenAI spans, attach the bridge and do not wrap calls by hand. Python: from bench_sdk.otel import attach; attach(bench). TypeScript: new BenchSpanExporter(bench) on the app's tracer provider. Otherwise nest spans: AGENT per agent, LLM per model call, TOOL per tool.
+- Put the component id that bench_register_calls returned on the span of the call it describes (bench.component_id). Without it Bench may not know which call an event belongs to.
+- Read all settings from the server's environment: BENCH_API_KEY, BENCH_API_BASE_URL, BENCH_REPOSITORY, BENCH_BRANCH and BENCH_ENVIRONMENT. Get the key with bench_get_setup_key, write it only to a gitignored server file, and never print or commit it.
+- Flush at the end of a request in serverless code, and shut the client down when the process exits. Bench must never change the app's replies, errors or latency in a way the user can notice.
+
+## 2. Label production
+
+Pass environment from BENCH_ENVIRONMENT to the client. Use "production" for the deployed app and another name, such as "development", everywhere else. Automatic checks and fixes only follow events labeled "production"; an event without a label is stored as "unspecified" and starts nothing. Never label test traffic "production".
+
+## 3. Ask about content capture
+
+Off by default. Ask this separately from the code change, because it sends real users' data to Bench:
+
+- Off: Bench receives metadata only (models, tools, timing, tokens). It can see loops and retired models, but not a leaked secret, a planted instruction or a wrong answer.
+- On (captureContent: true, capture_content=True): Bench also receives inputs and outputs, after built-in redaction. Add a redact function for the app's own identifiers. Redaction does not guarantee anonymity, so the user decides, and the app's own privacy terms must allow it.
+
+With capture on, Bench scans every production event for security problems at no credit cost, and a new critical or high finding can start a check by itself: one credit, at most one per system per day, on by default (bench_set_production_feedback turns it off). Judging the quality of single replies needs a key that may spend credits: bench_create_api_key with max_evaluations_per_month, only if the user asks for it and agrees to the cap. The setup key cannot spend.
+
+## 4. Real app testing
+
+Write an adapter that calls the app's real request handler and tools with safe test dependencies (a test database, sandbox services), never live customer systems. Load a case's starting state into the store the app reads. Add two or three synthetic cases with an expected result and required or forbidden tools, one of them a failure case. Run evaluateSystem / evaluate_system / EvaluateSystem locally. It calls the app's own models, so say so before running it. Publish the report with bench_publish_runtime_evaluation after the user agrees.
+
+## 5. Runtime guard, monitor mode
+
+It checks each reply and tool call inside the app (secrets, personal data, links carrying data out, planted instructions, unsafe tool arguments, loops). In monitor mode it changes nothing and only reports.
+
+- Python: from bench_sdk import Guard; guard = Guard(mode="monitor", bench=bench); reply = guard.check_output(reply, user_input=message).text
+- TypeScript: import { Guard } from "@benchai/sdk"; const guard = new Guard({ mode: "monitor", bench }); reply = guard.checkOutput(reply, { userInput: message }).text
+
+The guard is available in Python and TypeScript. Move to redact or block only when the user asks.
+
+## 6. Prove it and hand over
+
+1. Send one synthetic request through the real entry point with a non-production label and confirm it with bench_sdk_status. Installing the SDK proves nothing by itself.
+2. Tell the user in a few lines: the files changed, whether content capture is on, and the variables to set in the production deployment's secret store, with BENCH_ENVIRONMENT=production. Do not deploy for them.
+3. Say plainly that nothing arrives from production until they deploy. Afterwards bench_get_production_health and bench_list_production_traces show the first events.
+
+Docs: https://www.usebench.ai/docs/sdk/quickstart, https://www.usebench.ai/docs/sdk/system-evaluation and https://www.usebench.ai/docs/sdk/guard
+`;
+
 /** Registers the playbooks as a prompt (for slash commands) and a resource (for attaching). */
 export function registerPlaybooks(server: McpServer): void {
   const description =
@@ -106,5 +156,22 @@ export function registerPlaybooks(server: McpServer): void {
     SYSTEM_DOSSIER_URI,
     { title: "Bench system dossier playbook", description, mimeType: "text/markdown" },
     (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: SYSTEM_DOSSIER_PLAYBOOK }] }),
+  );
+
+  const connectDescription =
+    "How to connect the user's app to Bench: the SDK with tracing, the production label, content capture as the user's own choice, a real app testing adapter and the runtime guard in monitor mode, with a yes before any code change.";
+  server.registerPrompt(
+    CONNECT_APP_PROMPT,
+    { title: "Connect the app to Bench", description: connectDescription },
+    () => ({
+      description: connectDescription,
+      messages: [{ role: "user", content: { type: "text", text: CONNECT_APP_PLAYBOOK } }],
+    }),
+  );
+  server.registerResource(
+    CONNECT_APP_PROMPT,
+    CONNECT_APP_URI,
+    { title: "Connect the app playbook", description: connectDescription, mimeType: "text/markdown" },
+    (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: CONNECT_APP_PLAYBOOK }] }),
   );
 }
