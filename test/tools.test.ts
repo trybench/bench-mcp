@@ -784,6 +784,14 @@ describe("system context tools", () => {
     expect(result.structuredContent).toMatchObject({error:{code:"free_plan_one_call",retryable:false}});
     expect(api.calls).toHaveLength(1);
   });
+  it.each(["check_already_running", "too_many_checks"])("does not retry a start refused with %s", async (code) => {
+    api.on("POST", "/api/evaluation-runs/system", { error: { code, message: "This check is already running." } }, 409);
+    const client = await connect(api);
+    const result = await client.callTool({ name: "bench_start_system_evaluation", arguments: { ai_system_id: 7 } });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({error:{code,retryable:false}});
+    expect(api.calls).toHaveLength(1);
+  });
   it("tells agents a system check uses one credit per call on every plan", async () => {
     const client = await connect(api);
     const {tools} = await client.listTools();
