@@ -1586,6 +1586,26 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
+      "description": "How long a check of the given number of calls usually takes, measured from recent checks. Null without enough checks to go by. Does not start an evaluation.",
+      "id": "estimate_evaluation",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/evaluation-runs/estimate",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "calls": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
       "body": {
         "additionalProperties": false,
         "properties": {
