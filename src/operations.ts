@@ -1884,7 +1884,7 @@ export const operationCatalog = {
     },
     {
       "auth": "account",
-      "description": "Open the draft pull request with the fixes Bench prepared for a check (fixes left out are never included). External write: confirm with the user before calling. Requires a paid plan and the GitHub App on the repository. Bench never merges. Does not start an evaluation.",
+      "description": "Open the draft pull request with the fixes Bench prepared for a check (fixes left out are never included). External write: confirm with the user before calling. Requires the GitHub App on the repository. Bench never merges. Does not start an evaluation.",
       "id": "open_run_fix_pr",
       "mcp": true,
       "mcp_legacy": false,
@@ -4541,7 +4541,7 @@ export const operationCatalog = {
         ],
         "type": "object"
       },
-      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-\u003chash\u003e, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a paid plan and a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
+      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-\u003chash\u003e, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
       "id": "open_fix_pr",
       "mcp": true,
       "mcp_legacy": false,
