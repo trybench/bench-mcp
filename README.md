@@ -2,7 +2,7 @@
 
 Bench as an MCP server. Bench evaluates and improves AI systems: the agents, prompts, tools, model configuration and hand-offs that make up an application. From Claude Code, Claude Desktop, Codex or any other MCP client, a coding agent can bring a system into Bench, record what it is for, read Bench's quality and cost findings, start a bench (benchmark, baseline, optimize, recommend), publish real app test reports and follow production checks.
 
-The server is a thin client of the Bench REST API. It holds no policy of its own: authentication, plan gating, evaluation spend and workspace scoping all live in the API, so a tool call is gated exactly like the equivalent web action. It exposes 166 tools (163 while GitHub scanning is hidden, see below): 55 hand-written ones with detailed descriptions, and one generated tool per remaining operation in the shared operation catalog (154 operations are MCP-visible; the catalog is also available at run time through `bench_list_operations`).
+The server is a thin client of the Bench REST API. It holds no policy of its own: authentication, plan gating, evaluation spend and workspace scoping all live in the API, so a tool call is gated exactly like the equivalent web action. It exposes 167 tools (164 while GitHub scanning is hidden, see below): 55 hand-written ones with detailed descriptions, and one generated tool per remaining operation in the shared operation catalog (155 operations are MCP-visible; the catalog is also available at run time through `bench_list_operations`).
 
 Hosted endpoints: `https://mcp.usebench.ai/mcp` (production) and `https://mcp.staging.usebench.ai/mcp` (staging). Credentials are separate between environments.
 
@@ -184,9 +184,10 @@ Every tool name below is generated from or hand-written against the shared opera
 
 | Tool | Does |
 | --- | --- |
-| `bench_connection_status` | Which GitHub accounts are connected |
-| `bench_connect_github`, `bench_finish_github_connection`, `bench_complete_github_callback` | Connect a GitHub account; the user approves on GitHub, the agent resumes |
-| `bench_activate_installation` | Switch which connected GitHub account Bench reads from |
+| `bench_connection_status` | Every connected GitHub account and organization |
+| `bench_connect_github`, `bench_finish_github_connection`, `bench_complete_github_callback` | Connect a GitHub account or organization, or add another; the user approves on GitHub, the agent resumes |
+| `bench_disconnect_github` | Disconnect one GitHub account; the others stay |
+| `bench_activate_installation` | Set the default GitHub account |
 | `bench_list_repos`, `bench_list_branches` | Repositories and branches Bench can reach |
 | `bench_scan_repo`, `bench_get_scan` | Scan a branch for LLM call sites; re-read the stored scan |
 | `bench_get_repository_refresh`, `bench_set_repository_refresh` | Background rescan schedule |
