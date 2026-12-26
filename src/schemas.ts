@@ -82,7 +82,7 @@ export const startEvaluationInput = {
       }),
     )
     .min(1)
-    .describe("Selected call sites only. Free benches one call per evaluation, so this legacy prompt-selection tool accepts one prompt on Free; bench_start_system_evaluation is rejected on Free for a system with more than one call."),
+    .describe("Selected call sites only, on every plan. Each one uses one credit, held when the check starts; with fewer credits than call sites nothing starts, so select fewer or ask the user about credits."),
   generate_context: z
     .boolean()
     .optional()

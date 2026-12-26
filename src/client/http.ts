@@ -50,6 +50,8 @@ export class BenchApiError extends Error {
       "context_changed",
       "free_plan_single_prompt",
       "free_plan_one_call",
+      "check_already_running",
+      "too_many_checks",
       "session_required",
       "account_authorization_required",
       "source_authorization_required",
