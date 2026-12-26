@@ -18,7 +18,7 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
   registerTool(server, context, {
     name: "bench_start_system_evaluation",
     title: "Bench a complete AI system",
-    description: "Evaluate all recognized prompts in one AI system in the background. Check bench_evaluation_allowance, show the system to the user and confirm spending first. Each call uses one credit, on every plan; a failed or canceled check gives its credit back. If credits run out (evaluations_exhausted) or the monthly budget is reached (credit_budget_reached), do not retry: show bench_get_credits and let the user choose. Does not execute the full agent runtime. Returns run IDs to poll with bench_get_evaluation. Never silently expand a request to evaluate only selected prompts.",
+    description: "Evaluate all recognized prompts in one AI system in the background. Check bench_evaluation_allowance, show the system to the user and confirm spending first. Each call uses one credit, on every plan; a failed or canceled check gives its credit back. If credits run out (evaluations_exhausted) or the monthly budget is reached (credit_budget_reached), do not retry: show bench_get_credits and let the user choose. Does not execute the full agent runtime. Returns run IDs to poll with bench_get_evaluation. Each run's estimate.text says how long it will take, measured from recent checks; tell the user, and leave it out when absent. Never silently expand a request to evaluate only selected prompts.",
     inputSchema: { ai_system_id: z.number().int().positive() },
     handler: async (args, ctx) => ctx.client.request("/api/evaluation-runs/system", {
       method: "POST", body: { ai_system_id: args.ai_system_id },
@@ -28,7 +28,7 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
     name: "bench_start_evaluation",
     title: "Start an evaluation",
     description:
-      "Evaluate selected extracted prompts in the background. Returns run IDs immediately. For the complete system, use bench_start_system_evaluation instead. No rubric review is required. Pass ai_system_id to pin its context and prompt-specific golden cases and criteria. Check bench_evaluation_allowance and confirm spending first. Each fresh prompt evaluation reserves one credit, refunded if it fails or is canceled. Poll bench_get_evaluation, then read bench_get_evaluation_artifacts.",
+      "Evaluate selected extracted prompts in the background. Returns run IDs immediately. For the complete system, use bench_start_system_evaluation instead. No rubric review is required. Pass ai_system_id to pin its context and prompt-specific golden cases and criteria. Check bench_evaluation_allowance and confirm spending first. Each fresh prompt evaluation reserves one credit, refunded if it fails or is canceled. Each run's estimate.text says how long it will take, measured from recent checks; tell the user, and leave it out when absent. Poll bench_get_evaluation, then read bench_get_evaluation_artifacts.",
     inputSchema: startEvaluationInput,
     handler: async (args, ctx) =>
       ctx.client.request("/api/evaluation-runs", {
@@ -48,7 +48,7 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
     name: "bench_get_evaluation",
     title: "Get one evaluation run",
     description:
-      "Return one run\'s status, stage and scores. Poll queued or running runs. Terminal statuses are \"completed\", \"failed\" and \"canceled\". Only legacy runs may report awaiting_review.",
+      "Return one run\'s status, stage and scores. Poll queued or running runs. While a run is working, estimate.text says how long it still takes (for example \"about 20 min left\"), its security tests and fixes included; it is absent when Bench has too few checks to tell. Pass it on in those words, not as a promise. Terminal statuses are \"completed\", \"failed\" and \"canceled\". Only legacy runs may report awaiting_review.",
     inputSchema: runIdInput,
     readOnly: true,
     handler: async (args, ctx) => ctx.client.request(`/api/evaluation-runs/${args.run_id as number}`),
