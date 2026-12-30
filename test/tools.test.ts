@@ -788,11 +788,12 @@ describe("system context tools", () => {
     expect(result.structuredContent).toMatchObject({error:{code,retryable:false}});
     expect(api.calls).toHaveLength(1);
   });
-  it("tells agents a system check uses one credit per call on every plan", async () => {
+  it("tells agents a system check is priced by its size", async () => {
     const client = await connect(api);
     const {tools} = await client.listTools();
     const description = tools.find(t => t.name === "bench_start_system_evaluation")?.description ?? "";
-    expect(description).toContain("one credit");
+    expect(description).toContain("bench_get_check_prices");
+    expect(tools.map(t => t.name)).toContain("bench_get_check_prices");
     expect(description).toContain("credit_budget_reached");
     expect(description).not.toContain("free_plan_one_call");
   });
