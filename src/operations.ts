@@ -1541,7 +1541,7 @@ export const operationCatalog = {
         },
         "type": "object"
       },
-      "description": "Check every call of a system; uses 1 credit per call. When the system has 3 or more calls and none has a finished check yet, suggest checking one call first with start_evaluation (1 credit): it shows whether Bench tests the right model and the right rules before the others use credits. Confirm with the user before calling. Uses the same validation and plan limits as Bench.",
+      "description": "Check every call of a system. A check is priced by its size: tell the user the most it can cost (get_check_prices); it is charged for what it used. When the system has 3 or more calls and none has a finished check yet, suggest checking one call first with start_evaluation: it shows whether Bench tests the right model and the right rules before the others use credits. Confirm with the user before calling. Uses the same validation and plan limits as Bench.",
       "id": "start_system_evaluation",
       "mcp": true,
       "mcp_legacy": true,
@@ -1693,7 +1693,7 @@ export const operationCatalog = {
         "properties": {},
         "type": "object"
       },
-      "description": "Check a call again after its Bench fix pull request was merged, with the same rules and test cases, so the score before and after can be compared (pr_result in get_run_fixes of the new check). id is the check the pull request came from. Uses 1 credit: confirm with the user before calling. If the user changed the pull request before merging it, register the call again first.",
+      "description": "Check a call again after its Bench fix pull request was merged, with the same rules and test cases, so the score before and after can be compared (pr_result in get_run_fixes of the new check). id is the check the pull request came from. Priced like any check (get_check_prices): confirm with the user before calling. If the user changed the pull request before merging it, register the call again first.",
       "id": "check_merged_fixes",
       "mcp": true,
       "mcp_legacy": false,
@@ -6439,7 +6439,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Get the account's credits: this month's plan credits, bought credits and when they expire, and the credit packs on sale at the account's plan price (10, 50 and 200 credits; larger packs cost less per credit). One credit is one check of one AI call. Does not start an evaluation or spend anything.",
+      "description": "Get the account's credits: this month's plan credits, bought credits and when they expire, and the credit packs on sale at the account's plan price (10, 50 and 200 credits; larger packs cost less per credit). A check of an AI call is priced by its size (get_check_prices). Does not start an evaluation or spend anything.",
       "id": "get_credits",
       "mcp": true,
       "mcp_legacy": false,
