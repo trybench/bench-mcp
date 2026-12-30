@@ -82,7 +82,7 @@ export const startEvaluationInput = {
       }),
     )
     .min(1)
-    .describe("Selected call sites only, on every plan. Each one uses one credit, held when the check starts; with fewer credits than call sites nothing starts, so select fewer or ask the user about credits."),
+    .describe("Selected call sites only, on every plan. The most each one can cost (bench_get_check_prices) is held when the check starts and what it did not use comes back; with too few credits nothing starts, so select fewer or ask the user about credits."),
   generate_context: z
     .boolean()
     .optional()

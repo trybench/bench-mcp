@@ -115,7 +115,7 @@ Off by default. Ask this separately from the code change, because it sends real 
 - Off: Bench receives metadata only (models, tools, timing, tokens). It can see loops and retired models, but not a leaked secret, a planted instruction or a wrong answer.
 - On (captureContent: true, capture_content=True): Bench also receives inputs and outputs, after built-in redaction. Add a redact function for the app's own identifiers. Redaction does not guarantee anonymity, so the user decides, and the app's own privacy terms must allow it.
 
-With capture on, Bench scans every production event for security problems at no credit cost, and a new critical or high finding can start a check by itself: one credit, at most one per system per day, on by default (bench_set_production_feedback turns it off). Judging the quality of single replies needs a key that may spend credits: bench_create_api_key with max_evaluations_per_month, only if the user asks for it and agrees to the cap. The setup key cannot spend.
+With capture on, Bench scans every production event for security problems at no credit cost, and a new critical or high finding can start a check by itself: it costs as much as a check of that call, at most one per system per day, on by default (bench_set_production_feedback turns it off). Judging the quality of single replies needs a key that may spend credits: bench_create_api_key with max_evaluations_per_month, only if the user asks for it and agrees to the cap. The setup key cannot spend.
 
 ## 4. Real app testing
 
