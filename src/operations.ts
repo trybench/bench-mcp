@@ -26,7 +26,7 @@ export const operationCatalog = {
     },
     {
       "auth": "public",
-      "description": "List the operations of Bench's HTTP and SDK contract. view=summary lists each in one line (id, method, path, read_only, first sentence); id=\u003coperation id\u003e returns one operation with its inputs in full; q=\u003cword\u003e keeps operations whose id, path or description contains it. Without parameters the whole catalog (about 120,000 characters). Does not start an evaluation.",
+      "description": "List the operations of Bench's HTTP and SDK contract. view=summary lists each in one line (id, method, path, read_only, first sentence); id=<operation id> returns one operation with its inputs in full; q=<word> keeps operations whose id, path or description contains it. Without parameters the whole catalog (about 120,000 characters). Does not start an evaluation.",
       "id": "list_operations",
       "mcp": true,
       "mcp_default_query": {
@@ -1541,7 +1541,7 @@ export const operationCatalog = {
         },
         "type": "object"
       },
-      "description": "Start system evaluation. Uses the same validation and plan limits as Bench.",
+      "description": "Check every call of a system; uses 1 credit per call. When the system has 3 or more calls and none has a finished check yet, suggest checking one call first with start_evaluation (1 credit): it shows whether Bench tests the right model and the right rules before the others use credits. Confirm with the user before calling. Uses the same validation and plan limits as Bench.",
       "id": "start_system_evaluation",
       "mcp": true,
       "mcp_legacy": true,
@@ -1632,6 +1632,26 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
+      "description": "The most a check of an AI system (ai_system_id) can cost in credits before it starts: per call and in total. A check is charged for what it used, never more than this. Does not start an evaluation.",
+      "id": "get_check_prices",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/evaluation-runs/prices",
+      "path_parameters": {},
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_system_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
       "body": {
         "additionalProperties": false,
         "properties": {
@@ -1668,6 +1688,32 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
+      "body": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "description": "Check a call again after its Bench fix pull request was merged, with the same rules and test cases, so the score before and after can be compared (pr_result in get_run_fixes of the new check). id is the check the pull request came from. Uses 1 credit: confirm with the user before calling. If the user changed the pull request before merging it, register the call again first.",
+      "id": "check_merged_fixes",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/evaluation-runs/{id}/recheck",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
       "description": "Get evaluation. Does not start an evaluation.",
       "id": "get_evaluation",
       "mcp": true,
@@ -1689,7 +1735,7 @@ export const operationCatalog = {
     },
     {
       "auth": "credential",
-      "description": "Get one run's saved evidence: source, benchmark (rubric and test cases), baseline, optimize, recommendation and activity. view=summary is a compact answer; section=\u003cstage\u003e reads one stage, with path=\u003cdotted path\u003e to go deeper and offset/limit to page a list. Without parameters the whole record, which can be megabytes. Does not start an evaluation.",
+      "description": "Get one run's saved evidence: source, benchmark (rubric and test cases), baseline, optimize, recommendation and activity. view=summary is a compact answer; section=<stage> reads one stage, with path=<dotted path> to go deeper and offset/limit to page a list. Without parameters the whole record, which can be megabytes. Does not start an evaluation.",
       "id": "get_evaluation_artifacts",
       "mcp": true,
       "mcp_legacy": true,
@@ -1887,6 +1933,27 @@ export const operationCatalog = {
       "read_only": false
     },
     {
+      "auth": "account",
+      "description": "Send a check that failed to the Bench team, for a signed-in user who asked for it in Bench. Does not start an evaluation.",
+      "id": "report_evaluation",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/evaluation-runs/{id}/report",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
       "auth": "credential",
       "description": "The fixes Bench prepared after a finished check, numbered 1..N. Each has how_sure (confirmed_in_app: the user's own app, run with the Bench SDK with and without the fix, got better and nothing got worse; in_app holds that comparison once an SDK report was published with bench_fix; simulation_only: re-run in Bench's simulation and nothing got worse; not_proven: ready to review; make_it_yourself: Bench found no safe edit, or GitHub is not connected; left_out: made something worse, never apply), the rules it addresses, and its exact edits (find/replace or whole-file content at the check's commit). Also the security test results and the fix pull request if Bench opened one. status \"planning\" means Bench is still preparing fixes: poll again in about a minute. When the user says \"apply Bench change N\", read this and apply fix N's edits to their working tree, then show them the diff. Read-only; does not start an evaluation.",
       "id": "get_run_fixes",
@@ -1950,6 +2017,57 @@ export const operationCatalog = {
       "read_only": false
     },
     {
+      "auth": "account",
+      "description": "Close the open pull request with a check's fixes on GitHub without merging it. Its branch and the fixes in Bench stay. External write: confirm with the user before calling. Does not start an evaluation.",
+      "id": "close_run_fix_pr",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "DELETE",
+      "path": "/api/evaluation-runs/{id}/fixes/pr",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "account",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Merge the open pull request with a check's fixes, for a signed-in user who asked for it in Bench. Does not start an evaluation.",
+      "id": "merge_run_fix_pr",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/evaluation-runs/{id}/fixes/pr/merge",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
       "auth": "credential",
       "description": "What needs the user's decision across their AI systems, most important first: fix PRs ready to review, fixes ready without a PR, security tests that got through, failed checks and production alerts. Each item has one next step. Read-only; does not start an evaluation.",
       "id": "get_inbox",
@@ -1973,14 +2091,24 @@ export const operationCatalog = {
           "key": {
             "description": "The item's key from get_inbox, such as fixes:123 or alert:7",
             "type": "string"
+          },
+          "keys": {
+            "description": "Several item keys at once, instead of key",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          },
+          "undo": {
+            "description": "Show the dismissed items again",
+            "type": "boolean"
           }
         },
-        "required": [
-          "key"
-        ],
         "type": "object"
       },
-      "description": "Hide one inbox item for the user who dismisses it. Does not start an evaluation.",
+      "description": "Hide inbox items for the user who dismisses them: one with key, or several with keys. With undo they are shown again. Does not start an evaluation.",
       "id": "dismiss_inbox_item",
       "mcp": false,
       "mcp_legacy": false,
@@ -2028,6 +2156,10 @@ export const operationCatalog = {
           "events": {
             "additionalProperties": false,
             "properties": {
+              "answers_needed": {
+                "description": "Production changed or Bench's judge cannot decide, so Bench needs answers judged now; at most one message a day",
+                "type": "boolean"
+              },
               "check_finished": {
                 "type": "boolean"
               },
@@ -2035,6 +2167,10 @@ export const operationCatalog = {
                 "type": "boolean"
               },
               "security_issue": {
+                "type": "boolean"
+              },
+              "weekly_check_in": {
+                "description": "Once a week, a few real answers to judge as good or not good",
                 "type": "boolean"
               }
             },
@@ -4029,7 +4165,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "key": {
-                  "description": "Code-derived identity: \u003crepo-relative file\u003e::\u003cqualified function\u003e#\u003cordinal of the model call in that function, counted from 0\u003e. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: \u003cfile\u003e::\u003cvariable\u003e#0 (or \u003cClass.attribute\u003e#0), with key_source agent; an agent held in a local variable inside a function is keyed by that function. A second kind of request the same agent sends (a summarizer, a retry with another format) takes the next ordinal, #1.",
+                  "description": "Code-derived identity: <repo-relative file>::<qualified function>#<ordinal of the model call in that function, counted from 0>. Never a line number or a name you chose. When a framework sends the request for an agent object (Agent(...), a Crew task, a graph node built once), key it by the variable or attribute that holds that object: <file>::<variable>#0 (or <Class.attribute>#0), with key_source agent; an agent held in a local variable inside a function is keyed by that function. A second kind of request the same agent sends (a summarizer, a retry with another format) takes the next ordinal, #1.",
                   "type": "string"
                 },
                 "key_source": {
@@ -4067,7 +4203,7 @@ export const operationCatalog = {
                   "type": "array"
                 },
                 "output_format": {
-                  "description": "How the call asks the provider for its reply, exactly as sent. Omit for plain text. One of: {type: \"json_schema\", name, strict, schema: \u003cthe JSON schema sent, e.g. response_format.json_schema or the Responses API text.format\u003e}; {type: \"json_object\"} (JSON mode without a schema); {type: \"tool_use\", tool: \"\u003cname\u003e\"} when the reply comes back as the arguments of a tool the model is forced to call, or {type: \"tool_use\", tools: [\"\u003cname\u003e\", ...]} when the model picks one of several output tools (list them in the configuration's tools with side_effect output). Bench replays this format, so give the schema the code really sends (a pydantic model's model_json_schema(), a zod schema's JSON form).",
+                  "description": "How the call asks the provider for its reply, exactly as sent. Omit for plain text. One of: {type: \"json_schema\", name, strict, schema: <the JSON schema sent, e.g. response_format.json_schema or the Responses API text.format>}; {type: \"json_object\"} (JSON mode without a schema); {type: \"tool_use\", tool: \"<name>\"} when the reply comes back as the arguments of a tool the model is forced to call, or {type: \"tool_use\", tools: [\"<name>\", ...]} when the model picks one of several output tools (list them in the configuration's tools with side_effect output). Bench replays this format, so give the schema the code really sends (a pydantic model's model_json_schema(), a zod schema's JSON form).",
                   "type": "object"
                 },
                 "scope": {
@@ -4140,11 +4276,11 @@ export const operationCatalog = {
                         "description": "With format summary: the message the framework writes in place of the earlier conversation, copied from a captured request.",
                         "properties": {
                           "close": {
-                            "description": "Marker line after the lines, e.g. \u003c/CONVERSATION HISTORY\u003e",
+                            "description": "Marker line after the lines, e.g. </CONVERSATION HISTORY>",
                             "type": "string"
                           },
                           "open": {
-                            "description": "Marker line before the lines, e.g. \u003cCONVERSATION HISTORY\u003e",
+                            "description": "Marker line before the lines, e.g. <CONVERSATION HISTORY>",
                             "type": "string"
                           },
                           "preamble": {
@@ -4587,7 +4723,7 @@ export const operationCatalog = {
         ],
         "type": "object"
       },
-      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-\u003chash\u003e, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
+      "description": "Open ONE pull request containing every fix from a Bench fix bundle: one atomic commit on branch bench/fixes-<hash>, validated against the pinned base_revision (every file is one Bench may change, its bytes at base_revision match before_sha256, and base_branch still points at base_revision). 1 to 20 existing files; tests, CI and workflow files, dotfiles, dependency manifests and key files are refused, and test_artifact fixes are never sent. Republishing the same bundle returns the same pull request. External write: confirm with the user before calling. Requires a connected GitHub App installation for the repository. The user must review the pull request before merging; Bench never merges or deploys. Does not start an evaluation.",
       "id": "open_fix_pr",
       "mcp": true,
       "mcp_legacy": false,
@@ -4626,6 +4762,285 @@ export const operationCatalog = {
         "type": "object"
       },
       "read_only": true
+    },
+    {
+      "auth": "credential",
+      "description": "Which model each call of an AI system uses and every model Bench tested against it in the latest finished check: quality, cost, how many failed results it fixed and how many passing ones it broke. Read-only; does not start an evaluation.",
+      "id": "list_system_models",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/models",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "credential",
+      "description": "For each call of an AI system: what testing every model on it costs in credits, and the newest such test with its progress or result. A check tries only a few models. Read-only; does not start a test.",
+      "id": "list_model_tests",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/model-tests",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "credits": {
+            "type": "integer"
+          },
+          "run_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Test every model Bench can call on the calls of these checks. It spends credits: read list_model_tests first, tell the user the price and start only after they agree. credits is the total price they agreed to; nothing starts when it changed. The credits come back when a test fails. Results appear in list_model_tests.",
+      "id": "start_model_tests",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/ai-systems/{id}/model-tests",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "The updates Bench prepared for an AI system: models that are being retired and AI packages that are outdated, how each replacement was tested, and the draft PR if one is open. Also when each repository was last looked at. Read-only; does not start an evaluation.",
+      "id": "list_system_updates",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/updates",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "description": "Look for retired models and outdated AI packages in this system now instead of at the next daily look. May open one draft PR, as set by the automation level. Bench never merges. Read list_system_updates a few minutes later for the result.",
+      "id": "check_system_updates",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/ai-systems/{id}/updates/check",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "The backup taken before an update: the calls with their models and settings, the package versions, and the full content of every file the update changes. Read-only.",
+      "id": "get_update_backup",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/updates/{updateID}/backup",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "updateID": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "description": "Open the draft pull request for an update Bench prepared and did not open itself. External write: confirm with the user before calling. Requires the GitHub App on the repository. Bench never merges.",
+      "id": "open_update_pr",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/ai-systems/{id}/updates/{updateID}/pr",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "updateID": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "account",
+      "description": "Open a draft pull request that puts the files of a merged update back as they were in its backup. External write: confirm with the user before calling. Bench never merges.",
+      "id": "restore_update",
+      "mcp": true,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/ai-systems/{id}/updates/{updateID}/restore",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "updateID": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
+    },
+    {
+      "auth": "credential",
+      "description": "A few real answers of this system that Bench wants its owner to judge (key, question, answer, why Bench asks), and the owner's goal for the system. Show them to the user; never judge them yourself. Does not start an evaluation.",
+      "id": "get_check_in",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "GET",
+      "path": "/api/ai-systems/{id}/check-in",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": true
+    },
+    {
+      "auth": "account",
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "description": "The card's key from get_check_in",
+                  "type": "string"
+                },
+                "note": {
+                  "description": "Why, in the owner's words",
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "verdict": {
+                  "enum": [
+                    "good",
+                    "not_good",
+                    "unrealistic"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "verdict"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "goal": {
+            "description": "What the AI system should achieve, in the owner's words",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Save the owner's own verdicts from a check-in, and their goal for the system. Later checks follow them. Send only what the user said. Requires Bench OAuth account authorization; a scoped API key is insufficient.",
+      "id": "answer_check_in",
+      "mcp": false,
+      "mcp_legacy": false,
+      "method": "POST",
+      "path": "/api/ai-systems/{id}/check-in",
+      "path_parameters": {
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "read_only": false
     },
     {
       "auth": "credential",
