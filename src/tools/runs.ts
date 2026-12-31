@@ -8,6 +8,7 @@ import {
   startEvaluationInput,
   submitReviewInput,
 } from "../schemas.js";
+import { startOrOffer } from "../creditOffer.js";
 import { registerTool, type ToolContext } from "./register.js";
 
 /** Background runs proceed directly; the review tool supports legacy paused runs. */
@@ -18,10 +19,10 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
   registerTool(server, context, {
     name: "bench_start_system_evaluation",
     title: "Bench a complete AI system",
-    description: "Evaluate all recognized prompts in one AI system in the background. Check bench_get_check_prices and bench_evaluation_allowance, show the system and the most it can cost to the user and confirm spending first. A check is priced by its size and charged for what it used; a failed or canceled check gives its credits back. If credits run out (evaluations_exhausted) or the monthly budget is reached (credit_budget_reached), do not retry: show bench_get_credits and let the user choose. Does not execute the full agent runtime. Returns run IDs to poll with bench_get_evaluation. Each run's estimate.text says how long it will take, measured from recent checks; tell the user, and leave it out when absent. Never silently expand a request to evaluate only selected prompts.",
+    description: "Evaluate all recognized prompts in one AI system in the background. Check bench_get_check_prices and bench_evaluation_allowance, show the system and the most it can cost to the user and confirm spending first. A check is priced by its size and charged for what it used; a failed or canceled check gives its credits back. If credits run out (evaluations_exhausted) or the monthly budget is reached (credit_budget_reached), do not retry: tell the user what the check can use, what they have, and the offers in the error. Does not execute the full agent runtime. Returns run IDs to poll with bench_get_evaluation. Each run's estimate.text says how long it will take, measured from recent checks; tell the user, and leave it out when absent. Never silently expand a request to evaluate only selected prompts.",
     inputSchema: { ai_system_id: z.number().int().positive() },
-    handler: async (args, ctx) => ctx.client.request("/api/evaluation-runs/system", {
-      method: "POST", body: { ai_system_id: args.ai_system_id },
+    handler: async (args, ctx) => startOrOffer(ctx.client, "/api/evaluation-runs/system", { ai_system_id: args.ai_system_id }, {
+      systemId: args.ai_system_id as number,
     }),
   });
   registerTool(server, context, {
@@ -31,16 +32,16 @@ export function registerRunTools(server: McpServer, context: ToolContext): void 
       "Evaluate selected extracted prompts in the background. Returns run IDs immediately. For the complete system, use bench_start_system_evaluation instead. No rubric review is required. Pass ai_system_id to pin its context and prompt-specific golden cases and criteria. Check bench_get_check_prices and bench_evaluation_allowance and confirm spending first. Each check holds the most it can cost and is charged for what it used; everything comes back if it fails or is canceled. Each run's estimate.text says how long it will take, measured from recent checks; tell the user, and leave it out when absent. Poll bench_get_evaluation, then read bench_get_evaluation_artifacts.",
     inputSchema: startEvaluationInput,
     handler: async (args, ctx) =>
-      ctx.client.request("/api/evaluation-runs", {
-        method: "POST",
-        body: {
-          ai_system_id: args.ai_system_id,
-          repo_full_name: args.repo_full_name,
-          branch: args.branch,
-          prompts: args.prompts,
-          generate_context: args.generate_context ?? true,
-          context_doc: args.context_doc ?? "",
-        },
+      startOrOffer(ctx.client, "/api/evaluation-runs", {
+        ai_system_id: args.ai_system_id,
+        repo_full_name: args.repo_full_name,
+        branch: args.branch,
+        prompts: args.prompts,
+        generate_context: args.generate_context ?? true,
+        context_doc: args.context_doc ?? "",
+      }, {
+        systemId: args.ai_system_id as number | undefined,
+        callSiteIds: (args.prompts as { call_site_id: string }[]).map((prompt) => prompt.call_site_id),
       }),
   });
 
