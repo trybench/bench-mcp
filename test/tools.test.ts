@@ -770,7 +770,63 @@ describe("system context tools", () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({error:{code,retryable:false}});
     expect(resultText(result as never)).toContain(code === "key_evaluations_exhausted" ? "key owner" : "bench_evaluation_allowance");
-    expect(api.calls).toHaveLength(1);
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+  describe("a check the credits do not cover", () => {
+    const packs = [
+      { credits: 50, amount: 27000, currency: "eur", available: true },
+      { credits: 10, amount: 6000, currency: "eur", available: true },
+    ];
+    const short = async (options: { need?: number; onGrowth?: number; have?: number; trialDays?: number; plan?: string; canBuy?: boolean } = {}) => {
+      const { need = 15, onGrowth = 40, have = 8, trialDays = 30, plan = "Free", canBuy = true } = options;
+      api.on("POST", "/api/evaluation-runs/system", { error: { code: "evaluations_exhausted", message: `This check can use up to ${need} credits and you have ${have} left.` } }, 403);
+      api.on("GET", "/api/billing/plans", { plans: [{ slug: "builder", monthly_price_id: "price_builder", trial_days: trialDays, ...(trialDays ? { trial_evaluations: 25 } : {}) }] });
+      api.on("GET", "/api/billing/credits", { plan: { name: plan }, total: have, packs, can_buy: canBuy });
+      api.on("GET", "/api/evaluation-runs/prices", { max_credits: need, calls: [
+        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:1", max_credits: need - 2, growth_max_credits: onGrowth - 2 },
+        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:2", max_credits: 2, growth_max_credits: 2 },
+      ] });
+      const client = await connect(api);
+      const result = await client.callTool({ name: "bench_start_system_evaluation", arguments: { ai_system_id: 7 } });
+      expect(result.isError).toBe(true);
+      expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(1);
+      return resultText(result as never);
+    };
+    it("offers Builder's free month with its terms, and a smaller call", async () => {
+      const text = await short();
+      expect(text).toContain("can use up to 15 credits and you have 8 left");
+      expect(text).toContain("Builder has 25 credits, and the first month is free. A card is required; after 30 days it costs €99 a month");
+      expect(text).toContain("price_id price_builder");
+      expect(text).toContain("a:2 (org/repo, main) can use up to 2 credits");
+      expect(text).not.toContain("credit pack");
+    });
+    it("says how many calls the free month covers when it does not cover all", async () => {
+      const text = await short({ need: 34 });
+      expect(text).toContain("the first month is free. That covers 1 of 2 calls.");
+    });
+    it("offers the small pack when the free month was used and it is enough", async () => {
+      const text = await short({ trialDays: 0 });
+      expect(text).toContain("10 credits for €60");
+      expect(text).not.toContain("first month is free");
+    });
+    it("offers Builder before a dearer pack", async () => {
+      const text = await short({ trialDays: 0, need: 20 });
+      expect(text).toContain("25 credits a month for €99 a month");
+      expect(text).not.toContain("credit pack");
+    });
+    it("offers Growth on Builder with what the check takes there", async () => {
+      const text = await short({ trialDays: 0, plan: "Builder", need: 34 });
+      expect(text).toContain("50 credits for €270");
+      expect(text).toContain("up to 40 credits there");
+    });
+    it("does not offer Growth when its credits do not pay for the check", async () => {
+      expect(await short({ trialDays: 0, plan: "Builder", need: 102, onGrowth: 191 })).not.toContain("Growth");
+    });
+    it("offers no purchase to a member", async () => {
+      const member = await short({ canBuy: false });
+      expect(member).toContain("Only an admin");
+      expect(member).not.toContain("bench_create_checkout with");
+    });
   });
   it("does not retry a Free whole-system start rejected for having more than one call", async () => {
     api.on("POST", "/api/evaluation-runs/system", { error: { code: "free_plan_one_call", message: "Free benches one call at a time." } }, 403);
