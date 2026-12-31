@@ -1,0 +1,47 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "usebench",
+  "version": "0.3.0",
+  "description": "Test and secure the AI calls in your app: find them, check quality, attack them, and review the fixes from your coding agent.",
+  "author": {
+    "name": "Bench",
+    "url": "https://www.usebench.ai"
+  },
+  "homepage": "https://www.usebench.ai/docs/mcp/overview",
+  "repository": "https://github.com/trybench/bench-mcp",
+  "license": "MIT",
+  "keywords": [
+    "ai-agents",
+    "evaluation",
+    "llm",
+    "prompt-injection",
+    "security",
+    "testing",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Bench",
+        "shortDescription": "Test and secure AI agents",
+        "longDescription": "Bench helps developers test the AI calls in their own apps. Your coding agent registers the model calls it finds in the repository, you agree on the rules, and Bench tests each call for quality and security and prepares fixes that you review. It needs a Bench account. Scores from simulation do not establish the quality of the full app.",
+        "developerName": "Bench",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://www.usebench.ai",
+        "privacyPolicyURL": "https://www.usebench.ai/privacy",
+        "termsOfServiceURL": "https://www.usebench.ai/terms",
+        "defaultPrompt": [
+          "Use Bench to find the AI calls in this project.",
+          "Use Bench to show the results of my last check.",
+          "Use Bench to list open security findings."
+        ],
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

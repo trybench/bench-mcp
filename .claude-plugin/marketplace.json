@@ -1,0 +1,14 @@
+{
+  "name": "trybench",
+  "owner": {
+    "name": "Bench"
+  },
+  "description": "Plugins by Bench",
+  "plugins": [
+    {
+      "name": "usebench",
+      "source": "./plugin",
+      "description": "Test and secure the AI calls in your app: find them, check quality, attack them, and review the fixes from your coding agent."
+    }
+  ]
+}
