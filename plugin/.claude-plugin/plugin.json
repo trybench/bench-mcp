@@ -1,0 +1,23 @@
+{
+  "name": "usebench",
+  "version": "0.3.0",
+  "description": "Test and secure the AI calls in your app: find them, check quality, attack them, and review the fixes from your coding agent.",
+  "author": {
+    "name": "Bench",
+    "url": "https://www.usebench.ai"
+  },
+  "homepage": "https://www.usebench.ai/docs/mcp/overview",
+  "repository": "https://github.com/trybench/bench-mcp",
+  "license": "MIT",
+  "keywords": [
+    "ai-agents",
+    "evaluation",
+    "llm",
+    "prompt-injection",
+    "security",
+    "testing",
+    "mcp"
+  ],
+  "displayName": "Bench",
+  "privacyPolicyUrl": "https://www.usebench.ai/privacy"
+}

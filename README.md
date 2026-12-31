@@ -36,6 +36,15 @@ claude mcp add bench --env BENCH_API_KEY=bench_sk_... -- npx -y @benchai/mcp
 }
 ```
 
+**As a plugin**
+
+The [`plugin`](./plugin) folder packages the hosted server with a short skill, for clients that install plugins. In Claude Code:
+
+```bash
+claude plugin marketplace add trybench/bench-mcp
+claude plugin install usebench@trybench
+```
+
 ### Configuration
 
 | Variable | Required | Default | Purpose |

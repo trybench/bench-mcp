@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bench": {
+      "type": "http",
+      "url": "https://mcp.usebench.ai/mcp"
+    }
+  }
+}
