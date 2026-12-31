@@ -777,14 +777,14 @@ describe("system context tools", () => {
       { credits: 50, amount: 27000, currency: "eur", available: true },
       { credits: 10, amount: 6000, currency: "eur", available: true },
     ];
-    const short = async (options: { need?: number; trialDays?: number; plan?: string; canBuy?: boolean } = {}) => {
-      const { need = 15, trialDays = 30, plan = "Free", canBuy = true } = options;
-      api.on("POST", "/api/evaluation-runs/system", { error: { code: "evaluations_exhausted", message: `This check can use up to ${need} credits and you have 8 left.` } }, 403);
+    const short = async (options: { need?: number; onGrowth?: number; have?: number; trialDays?: number; plan?: string; canBuy?: boolean } = {}) => {
+      const { need = 15, onGrowth = 40, have = 8, trialDays = 30, plan = "Free", canBuy = true } = options;
+      api.on("POST", "/api/evaluation-runs/system", { error: { code: "evaluations_exhausted", message: `This check can use up to ${need} credits and you have ${have} left.` } }, 403);
       api.on("GET", "/api/billing/plans", { plans: [{ slug: "builder", monthly_price_id: "price_builder", trial_days: trialDays, ...(trialDays ? { trial_evaluations: 25 } : {}) }] });
-      api.on("GET", "/api/billing/credits", { plan: { name: plan }, total: 8, packs, can_buy: canBuy });
+      api.on("GET", "/api/billing/credits", { plan: { name: plan }, total: have, packs, can_buy: canBuy });
       api.on("GET", "/api/evaluation-runs/prices", { max_credits: need, calls: [
-        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:1", max_credits: need - 2 },
-        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:2", max_credits: 2 },
+        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:1", max_credits: need - 2, growth_max_credits: onGrowth - 2 },
+        { repo_full_name: "org/repo", branch: "main", call_site_id: "a:2", max_credits: 2, growth_max_credits: 2 },
       ] });
       const client = await connect(api);
       const result = await client.callTool({ name: "bench_start_system_evaluation", arguments: { ai_system_id: 7 } });
@@ -800,19 +800,27 @@ describe("system context tools", () => {
       expect(text).toContain("a:2 (org/repo, main) can use up to 2 credits");
       expect(text).not.toContain("credit pack");
     });
-    it("offers a pack when the free month was used", async () => {
+    it("says how many calls the free month covers when it does not cover all", async () => {
+      const text = await short({ need: 34 });
+      expect(text).toContain("the first month is free. That covers 1 of 2 calls.");
+    });
+    it("offers the small pack when the free month was used and it is enough", async () => {
       const text = await short({ trialDays: 0 });
       expect(text).toContain("10 credits for €60");
       expect(text).not.toContain("first month is free");
     });
-    it("offers a pack or Growth when Builder's credits do not cover it", async () => {
-      const text = await short({ need: 30 });
-      expect(text).toContain("50 credits for €270");
-      expect(text).toContain("Growth");
-      expect(text).not.toContain("first month is free");
+    it("offers Builder before a dearer pack", async () => {
+      const text = await short({ trialDays: 0, need: 20 });
+      expect(text).toContain("25 credits a month for €99 a month");
+      expect(text).not.toContain("credit pack");
     });
-    it("offers Growth on Builder", async () => {
-      expect(await short({ trialDays: 0, plan: "Builder" })).toContain("Growth");
+    it("offers Growth on Builder with what the check takes there", async () => {
+      const text = await short({ trialDays: 0, plan: "Builder", need: 34 });
+      expect(text).toContain("50 credits for €270");
+      expect(text).toContain("up to 40 credits there");
+    });
+    it("does not offer Growth when its credits do not pay for the check", async () => {
+      expect(await short({ trialDays: 0, plan: "Builder", need: 102, onGrowth: 191 })).not.toContain("Growth");
     });
     it("offers no purchase to a member", async () => {
       const member = await short({ canBuy: false });
