@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/mcp.schema.json",
+  "mcpServers": {
+    "bench": {
+      "type": "streamable-http",
+      "url": "https://mcp.usebench.ai/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://righteous-liberty-24.authkit.app/oauth2/authorize",
+            "tokenUrl": "https://righteous-liberty-24.authkit.app/oauth2/token",
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
+    }
+  }
+}
