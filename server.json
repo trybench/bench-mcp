@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.trybench/bench",
+  "title": "Bench",
+  "description": "Test the AI calls in your app for quality and security, and review the fixes.",
+  "websiteUrl": "https://www.usebench.ai",
+  "repository": {
+    "url": "https://github.com/trybench/bench-mcp",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.usebench.ai/mcp"
+    }
+  ]
+}
